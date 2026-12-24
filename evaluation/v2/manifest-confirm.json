@@ -1,0 +1,84 @@
+{
+  "frozenAt": "2026-12-24T11:49:43.249Z",
+  "note": "Second draw, frozen after run 1 on the first draw and before any change it prompted. Frozen before the v2 matcher was written. The retail payments are simulated on real invoices. Written by the same author as the matcher.",
+  "withheldFamilies": [
+    "neighbour_key",
+    "swapped_parts",
+    "spoken_digits",
+    "with_other_number",
+    "joined_date"
+  ],
+  "source": {
+    "retail": "Daqing Chen, Online Retail II, UCI Machine Learning Repository, DOI 10.24432/C5CG6D, CC BY 4.0. Invoices with a customer and a positive total from 1 September 2011, grouped to one row per invoice; dates shifted to 2026."
+  },
+  "counts": {
+    "synthetic": {
+      "ledgers": 40,
+      "invoices": 10000,
+      "payments": 5000,
+      "withInvoice": 4258,
+      "identifiable": 3394,
+      "kinds": {
+        "corrupted": 3109,
+        "decoy_reference": 245,
+        "foreign_reference": 296,
+        "missing": 608,
+        "no_invoice": 512,
+        "overpaid": 230
+      },
+      "families": {
+        "ocr": 187,
+        "transposed": 216,
+        "ocr_transposed": 233,
+        "dropped": 221,
+        "doubled": 228,
+        "cut_end": 225,
+        "digits_only": 254,
+        "spaced": 207,
+        "prose": 219,
+        "neighbour_key": 230,
+        "swapped_parts": 205,
+        "spoken_digits": 216,
+        "with_other_number": 256,
+        "joined_date": 212
+      }
+    },
+    "retail": {
+      "ledgers": 1,
+      "invoices": 7116,
+      "payments": 3000,
+      "withInvoice": 2552,
+      "identifiable": 2064,
+      "kinds": {
+        "corrupted": 1827,
+        "decoy_reference": 176,
+        "foreign_reference": 172,
+        "missing": 377,
+        "no_invoice": 292,
+        "overpaid": 156
+      },
+      "families": {
+        "ocr": 135,
+        "transposed": 121,
+        "ocr_transposed": 123,
+        "dropped": 125,
+        "doubled": 150,
+        "cut_end": 123,
+        "digits_only": 118,
+        "spaced": 119,
+        "prose": 147,
+        "neighbour_key": 132,
+        "swapped_parts": 119,
+        "spoken_digits": 135,
+        "with_other_number": 132,
+        "joined_date": 148
+      }
+    }
+  },
+  "sha256": {
+    "synthetic-ledgers.jsonl": "4085b31a92a49c78bb374460f1fd12bd608137cd42eb662071ede91486cf6337",
+    "synthetic-cases.jsonl": "f27a6bdf98ff699159f8e24ca5507b6776fbef79282b1b308c075a18e6356d5f",
+    "retail-ledgers.jsonl": "7b4a5b741bb8b4d78058ffb06c724dea095b7fcffbb2cf20fc40ace05435e0d1",
+    "retail-cases.jsonl": "b6bcd4a6b326857a65f8222e707c5580939ad02433477b71a4a946105b262cd6"
+  }
+}
