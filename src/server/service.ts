@@ -11,8 +11,10 @@ import { performance } from 'node:perf_hooks';
 import { loadRanker } from './ml';
 import { rankCandidates } from '../ml/model';
 
+/** How long a demo session lasts. Seven days unless the host sets a shorter time. */
+export const SESSION_SECONDS=(Number(process.env.DEMO_SESSION_HOURS)||7*24)*3600;
 export type Context={workspaceId:string;principalId:string};
-export class AppError extends Error { constructor(message:string,public status=400,public errors?:unknown){super(message);} }
+export class AppError extends Error { constructor(message:string,public status=400,public errors?:unknown,public retryAfter?:number){super(message);} }
 export async function requireMember(ctx:Context,write=false) {
   const [member]=await db.select().from(memberships).where(and(eq(memberships.workspaceId,ctx.workspaceId),eq(memberships.principalId,ctx.principalId)));
   if(!member) throw new AppError('Workspace access denied.',403);
@@ -34,7 +36,7 @@ export async function createWorkspace() {
     await c.query("INSERT INTO workspaces(id,name) VALUES($1,'Maple & Co. demo')",[ctx.workspaceId]);
     await c.query("INSERT INTO principals(id,name) VALUES($1,'Demo reviewer')",[ctx.principalId]);
     await c.query("INSERT INTO memberships VALUES($1,$2,'reviewer')",[ctx.workspaceId,ctx.principalId]);
-    await c.query("INSERT INTO sessions VALUES($1,$2,$3,now()+interval '7 days')",[ctx.sessionId,ctx.workspaceId,ctx.principalId]);
+    await c.query("INSERT INTO sessions VALUES($1,$2,$3,now()+make_interval(secs=>$4))",[ctx.sessionId,ctx.workspaceId,ctx.principalId,SESSION_SECONDS]);
     await audit(c,ctx,'workspace_created',ctx.workspaceId,'Created an isolated synthetic demo workspace.');
   }); return ctx;
 }

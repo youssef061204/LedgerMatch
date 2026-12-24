@@ -1,21 +1,24 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { context, sessionCookie } from '../../../server/auth';
 import { pool, transaction } from '../../../server/db';
 import { AppError, createWorkspace, requireMember, getState, seedWorkspace, queueRun, importRecords, getPayment, allocate, reverse, deferPayment, exportRecords, audit } from '../../../server/service';
+import { limitRequests, logError, maxCsvBytes, workerHealth } from '../../../server/hosting';
 import { parseCsv, csvStringify } from '../../../domain/csv';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-const importSchema=z.object({type:z.enum(['invoice','payment']),filename:z.string().min(1).max(200),text:z.string().max(20*1024*1024),mapping:z.record(z.string(),z.string()).optional()});
+const importSchema=z.object({type:z.enum(['invoice','payment']),filename:z.string().min(1).max(200),text:z.string().max(maxCsvBytes()),mapping:z.record(z.string(),z.string()).optional()});
 const noteSchema=z.object({note:z.string().trim().min(3).max(2000)});
 async function body(request:NextRequest) {
-  const limit=24*1024*1024;
-  if(Number(request.headers.get('content-length'))>limit) throw new AppError('Upload exceeds the 20 MiB CSV limit.',413);
+  // JSON escaping makes the request somewhat larger than the CSV inside it.
+  const limit=maxCsvBytes()*1.2;const tooLarge=`Upload exceeds the ${maxCsvBytes()/1024/1024} MiB CSV limit.`;
+  if(Number(request.headers.get('content-length'))>limit) throw new AppError(tooLarge,413);
   if(!request.headers.get('content-type')?.startsWith('application/json')) throw new AppError('Send JSON content.',415);
   const reader=request.body?.getReader();if(!reader) return {};
   const chunks:Uint8Array[]=[];let length=0;
-  while(true){const {done,value}=await reader.read();if(done) break;length+=value.byteLength;if(length>limit){await reader.cancel();throw new AppError('Upload exceeds the 20 MiB CSV limit.',413);}chunks.push(value);}
+  while(true){const {done,value}=await reader.read();if(done) break;length+=value.byteLength;if(length>limit){await reader.cancel();throw new AppError(tooLarge,413);}chunks.push(value);}
   try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new AppError('Invalid JSON request.',400);}
 }
 function download(text:string,filename:string) {return new NextResponse(text,{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename="${filename}"`,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
@@ -27,8 +30,11 @@ async function handle(request:NextRequest,{params}:{params:Promise<{path:string[
       if(request.headers.get('origin')!==expected) throw new AppError('Request origin is not allowed.',403);
     }
     if(route==='health'&&!post){await pool.query('SELECT 1');return NextResponse.json({status:'ok'});}
+    if(route==='health/worker'&&!post){const health=await workerHealth();return NextResponse.json(health,{status:health.status==='ok'?200:503});}
+    await limitRequests(request.headers,post?'write':'read');
     if(route==='demo'&&post) {
       try {const ctx=await context();await requireMember(ctx);return NextResponse.json({workspaceId:ctx.workspaceId});}catch(error){if(!(error instanceof AppError&&[401,403].includes(error.status))) throw error;}
+      await limitRequests(request.headers,'demo');
       const recent=(await pool.query("SELECT count(*)::int AS count FROM workspaces WHERE created_at>now()-interval '1 hour'")).rows[0].count;
       if(recent>=500) throw new AppError('Demo creation limit reached. Please try again later.',429);
       const ctx=await createWorkspace();const session=await sessionCookie();session.id=ctx.sessionId;await session.save();return NextResponse.json({workspaceId:ctx.workspaceId});
@@ -61,10 +67,10 @@ async function handle(request:NextRequest,{params}:{params:Promise<{path:string[
     }
     throw new AppError('This endpoint was not found.',404);
   } catch(error) {
-    if(error instanceof AppError) return NextResponse.json({error:error.message,errors:error.errors},{status:error.status});
+    if(error instanceof AppError) return NextResponse.json({error:error.message,errors:error.errors},{status:error.status,headers:error.retryAfter?{'Retry-After':String(error.retryAfter)}:undefined});
     if(error instanceof z.ZodError) return NextResponse.json({error:'Check the request fields.',errors:error.issues.map(i=>({field:i.path.join('.'),message:i.message}))},{status:422});
-    console.error(JSON.stringify({event:'request_error',path:request.nextUrl.pathname,message:error instanceof Error?error.message:'Unexpected failure'}));
-    return NextResponse.json({error:'The workspace service is temporarily unavailable. Please retry. If running locally, check that PostgreSQL and the worker are running.'},{status:503});
+    const requestId=randomUUID();logError('request_error',error,{requestId,method:request.method,path:request.nextUrl.pathname});
+    return NextResponse.json({error:'The workspace service is temporarily unavailable. Please retry. If running locally, check that PostgreSQL and the worker are running.',requestId},{status:503});
   }
 }
 export const GET=handle;
