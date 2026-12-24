@@ -3,6 +3,8 @@
  *
  *   node evaluation/v2/generate.mjs          writes .local/eval-v2/*.jsonl
  *   node evaluation/v2/generate.mjs --check  only checks them against manifest.json
+ *   node evaluation/v2/generate.mjs --confirm  the second draw, used once after the
+ *                                             first one had been looked at
  *
  * It shares no code with src/ and no id formats, corruption routines or random
  * generator with the training data. Two sets:
@@ -16,7 +18,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-function xorshift(seed) {
+const CONFIRM = process.argv.includes("--confirm");
+function xorshift(base) {
+  const seed = base + (CONFIRM ? 5_000_011 : 0);
   let s = BigInt(seed) * 0x9e3779b97f4a7c15n & 0xffffffffffffffffn || 1n;
   return () => { s ^= s << 13n & 0xffffffffffffffffn; s ^= s >> 7n; s ^= s << 17n & 0xffffffffffffffffn; return Number(s >> 11n) / 2 ** 53; };
 }
@@ -128,7 +132,7 @@ function retail() {
   return { ledgers: [{ ledger: "retail", invoices }], cases: Array.from({ length: 3000 }, (_, k) => ({ ledger: "retail", ...payment(r, `retail-p${k}`, invoices, invoices) })) };
 }
 
-const out = new URL("../../.local/eval-v2/", import.meta.url), manifestPath = new URL("./manifest.json", import.meta.url);
+const out = new URL(CONFIRM ? "../../.local/eval-v2-confirm/" : "../../.local/eval-v2/", import.meta.url), manifestPath = new URL(CONFIRM ? "./manifest-confirm.json" : "./manifest.json", import.meta.url);
 const sha = (t) => createHash("sha256").update(t).digest("hex");
 const files = {};
 const counts = {};
@@ -145,6 +149,6 @@ const hashes = Object.fromEntries(Object.entries(files).map(([n, t]) => [n, sha(
 if (existsSync(manifestPath)) {
   const m = JSON.parse(readFileSync(manifestPath, "utf8"));
   if (JSON.stringify(m.sha256) !== JSON.stringify(hashes)) throw new Error("The generated evaluation differs from the frozen one. Record an erratum instead of changing it.");
-} else writeFileSync(manifestPath, JSON.stringify({ frozenAt: new Date().toISOString(), note: "Frozen before the v2 matcher was written. The retail payments are simulated on real invoices. Written by the same author as the matcher.", withheldFamilies: WITHHELD, source: { retail: "Daqing Chen, Online Retail II, UCI Machine Learning Repository, DOI 10.24432/C5CG6D, CC BY 4.0. Invoices with a customer and a positive total from 1 September 2011, grouped to one row per invoice; dates shifted to 2026." }, counts, sha256: hashes }, null, 2) + "\n");
+} else writeFileSync(manifestPath, JSON.stringify({ frozenAt: new Date().toISOString(), note: (CONFIRM ? "Second draw, frozen after run 1 on the first draw and before any change it prompted. " : "") + "Frozen before the v2 matcher was written. The retail payments are simulated on real invoices. Written by the same author as the matcher.", withheldFamilies: WITHHELD, source: { retail: "Daqing Chen, Online Retail II, UCI Machine Learning Repository, DOI 10.24432/C5CG6D, CC BY 4.0. Invoices with a customer and a positive total from 1 September 2011, grouped to one row per invoice; dates shifted to 2026." }, counts, sha256: hashes }, null, 2) + "\n");
 if (!process.argv.includes("--check")) { mkdirSync(out, { recursive: true }); for (const [n, t] of Object.entries(files)) writeFileSync(new URL(n, out), t); }
 console.log(JSON.stringify(counts, null, 1));
