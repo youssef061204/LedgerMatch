@@ -22,10 +22,10 @@ type Row = { rank: number; accepted: boolean; right: boolean; confidence: number
 const sha = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
 const lines = (path: string) => readFileSync(path, 'utf8').trim().split('\n').map(l => JSON.parse(l));
 
-function frozen(name: string): Set_ {
-  const manifest = JSON.parse(readFileSync('evaluation/v2/manifest.json', 'utf8'));
-  for (const f of [`${name}-ledgers.jsonl`, `${name}-cases.jsonl`]) if (sha(readFileSync(`.local/eval-v2/${f}`)) !== manifest.sha256[f]) throw new Error(`${f} is not the frozen file; run node evaluation/v2/generate.mjs`);
-  return { ledgers: new Map(lines(`.local/eval-v2/${name}-ledgers.jsonl`).map(l => [l.ledger, l.invoices])), cases: lines(`.local/eval-v2/${name}-cases.jsonl`) };
+function frozen(name: string, draw = ''): Set_ {
+  const manifest = JSON.parse(readFileSync(`evaluation/v2/manifest${draw}.json`, 'utf8'));
+  for (const f of [`${name}-ledgers.jsonl`, `${name}-cases.jsonl`]) if (sha(readFileSync(`.local/eval-v2${draw}/${f}`)) !== manifest.sha256[f]) throw new Error(`${f} is not the frozen file; run node evaluation/v2/generate.mjs`);
+  return { ledgers: new Map(lines(`.local/eval-v2${draw}/${name}-ledgers.jsonl`).map(l => [l.ledger, l.invoices])), cases: lines(`.local/eval-v2${draw}/${name}-cases.jsonl`) };
 }
 /** The 2026-09 test and withheld-corruption sets, exactly as they were published. */
 function historical(name: string): Set_ {
@@ -61,7 +61,7 @@ const oldText = readFileSync('models/ranker.json', 'utf8'), old = parseModel(JSO
 const text = readFileSync('models/matcher-v2.json', 'utf8'), matcher = parseMatcher(JSON.parse(text));
 const strictText = readFileSync('.local/ml2-strict/matcher.json', 'utf8'), strict = parseMatcher(JSON.parse(strictText));
 const report: Record<string, unknown> = {};
-for (const [name, set] of Object.entries({ synthetic: frozen('synthetic'), retail: frozen('retail'), historical_test: historical('test'), historical_withheld: historical('robustness') })) {
+for (const [name, set] of Object.entries({ ...(process.argv.includes('--confirm') ? { confirm_synthetic: frozen('synthetic', '-confirm'), confirm_retail: frozen('retail', '-confirm') } : {}), synthetic: frozen('synthetic'), retail: frozen('retail'), historical_test: historical('test'), historical_withheld: historical('robustness') })) {
   const rows: Record<string, Row[]> = { v1_logistic: [], v1_xgboost: [] };
   const cases: Case[] = [];
   const latency: number[] = [];
