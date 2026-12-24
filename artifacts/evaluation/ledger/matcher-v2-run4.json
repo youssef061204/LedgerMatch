@@ -1,0 +1,3328 @@
+{
+  "version": "2.0.0",
+  "evaluatedAt": "2026-12-24T12:00:03.609Z",
+  "commit": "0817744dee9457db5b5b758ed5d4e98cd7e79e8c",
+  "command": "npx tsx scripts/ml2-evaluate.ts",
+  "hardware": "Intel(R) Core(TM) i7-14700HX",
+  "modelId": "lm2-f8a7c51bf4a624af",
+  "modelSha256": "e648388abeb2e3684f97ab69be1e8e589c07fd659adc8204973db7b9f3a35c08",
+  "strictModelSha256": "ef31c1145617eac3cb87ab99c7a1108f90063e7bb3804295c7f4c7234904dbf7",
+  "baselineSha256": "9adb7eec57733c1924d08cc3001f4587116b53b643f756eac4ddebf364a56468",
+  "evaluation": {
+    "frozenAt": "2026-12-24T11:41:36.264Z",
+    "note": "Frozen before the v2 matcher was written. The retail payments are simulated on real invoices. Written by the same author as the matcher.",
+    "withheldFamilies": [
+      "neighbour_key",
+      "swapped_parts",
+      "spoken_digits",
+      "with_other_number",
+      "joined_date"
+    ],
+    "source": {
+      "retail": "Daqing Chen, Online Retail II, UCI Machine Learning Repository, DOI 10.24432/C5CG6D, CC BY 4.0. Invoices with a customer and a positive total from 1 September 2011, grouped to one row per invoice; dates shifted to 2026."
+    },
+    "counts": {
+      "synthetic": {
+        "ledgers": 40,
+        "invoices": 10000,
+        "payments": 5000,
+        "withInvoice": 4263,
+        "identifiable": 3416,
+        "kinds": {
+          "corrupted": 3130,
+          "decoy_reference": 255,
+          "foreign_reference": 285,
+          "missing": 593,
+          "no_invoice": 495,
+          "overpaid": 242
+        },
+        "families": {
+          "ocr": 222,
+          "transposed": 210,
+          "ocr_transposed": 220,
+          "dropped": 207,
+          "doubled": 230,
+          "cut_end": 218,
+          "digits_only": 212,
+          "spaced": 239,
+          "prose": 233,
+          "neighbour_key": 219,
+          "swapped_parts": 240,
+          "spoken_digits": 228,
+          "with_other_number": 250,
+          "joined_date": 202
+        }
+      },
+      "retail": {
+        "ledgers": 1,
+        "invoices": 7116,
+        "payments": 3000,
+        "withInvoice": 2578,
+        "identifiable": 2131,
+        "kinds": {
+          "corrupted": 1854,
+          "decoy_reference": 148,
+          "foreign_reference": 195,
+          "missing": 381,
+          "no_invoice": 264,
+          "overpaid": 158
+        },
+        "families": {
+          "ocr": 129,
+          "transposed": 128,
+          "ocr_transposed": 133,
+          "dropped": 159,
+          "doubled": 126,
+          "cut_end": 116,
+          "digits_only": 141,
+          "spaced": 154,
+          "prose": 116,
+          "neighbour_key": 132,
+          "swapped_parts": 127,
+          "spoken_digits": 129,
+          "with_other_number": 116,
+          "joined_date": 148
+        }
+      }
+    },
+    "sha256": {
+      "synthetic-ledgers.jsonl": "0b423c353480fc54e505100f956b34dc86bc500b7f37bc1231caebc9284d6502",
+      "synthetic-cases.jsonl": "fc9fe986876943095b721063b6f4f9f89ee7d8b50d32e222750b69e62a8ff6b2",
+      "retail-ledgers.jsonl": "7b4a5b741bb8b4d78058ffb06c724dea095b7fcffbb2cf20fc40ace05435e0d1",
+      "retail-cases.jsonl": "dd9e8928e8706a44673ba5fab0c2832eb03d1e37f9d0d5727d2d9ba05667a305"
+    }
+  },
+  "definitions": {
+    "top1": "Right invoice ranked first, over every reviewed payment that has one invoice, including pools that miss it.",
+    "identifiable": "The same, over payments whose evidence fits exactly one invoice under rules that use no model.",
+    "precision": "Right recommendations over all recommendations made.",
+    "coverage": "Recommendations over all reviewed payments.",
+    "retail": "Real invoices, simulated payments.",
+    "withoutOcr": "The same method trained with every OCR and transposition example removed."
+  },
+  "results": {
+    "synthetic": {
+      "exactRuleAllocations": 101,
+      "models": {
+        "v1_logistic": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.7916866890917827,
+          "top1Interval95": [
+            0.7790825916084236,
+            0.8037528191282687
+          ],
+          "recall": {
+            "1": 0.7916866890917827,
+            "5": 0.8817876021143681,
+            "10": 0.888995675156175,
+            "20": 0.893320518981259
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.8806547619047619,
+          "identifiableTop1Interval95": [
+            0.8692556325072216,
+            0.8911844548024781
+          ],
+          "identifiableRecall20": 0.930952380952381,
+          "accepted": 897,
+          "precision": 0.959866220735786,
+          "precisionInterval95": [
+            0.9449388097294135,
+            0.9708714725666084
+          ],
+          "coverage": 0.18309859154929578,
+          "wrongAccepted": 36,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.20285013061275234
+        },
+        "v1_xgboost": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.758769822200865,
+          "top1Interval95": [
+            0.7455370161653464,
+            0.7715253704602036
+          ],
+          "recall": {
+            "1": 0.758769822200865,
+            "5": 0.8704949543488707,
+            "10": 0.88731379144642,
+            "20": 0.893320518981259
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.843452380952381,
+          "identifiableTop1Interval95": [
+            0.8307740713642702,
+            0.8553462263334574
+          ],
+          "identifiableRecall20": 0.930952380952381,
+          "accepted": 942,
+          "precision": 0.9235668789808917,
+          "precisionInterval95": [
+            0.904826834700429,
+            0.9388662318764693
+          ],
+          "coverage": 0.19228413962033067,
+          "wrongAccepted": 72,
+          "acceptedWithoutInvoice": 1,
+          "brier": 0.4072401449777048
+        },
+        "v2": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.9365689572321,
+          "top1Interval95": [
+            0.9287538290359723,
+            0.9435789068030477
+          ],
+          "recall": {
+            "1": 0.9365689572321,
+            "5": 0.9843825084094185,
+            "10": 0.9903892359442575,
+            "20": 0.992311388755406
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.9991071428571429,
+          "identifiableTop1Interval95": [
+            0.9973779893597623,
+            0.9996963080744569
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3607,
+          "precision": 0.9889104518990851,
+          "precisionInterval95": [
+            0.9849351593814342,
+            0.991845433818777
+          ],
+          "coverage": 0.7362727087160645,
+          "wrongAccepted": 40,
+          "acceptedWithoutInvoice": 4,
+          "brier": 0.0372139197188164
+        },
+        "v2_logistic": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.9351273426237385,
+          "top1Interval95": [
+            0.9272358554317967,
+            0.942216310008195
+          ],
+          "recall": {
+            "1": 0.9351273426237385,
+            "5": 0.984142239308025,
+            "10": 0.9906295050456512,
+            "20": 0.992311388755406
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.9943452380952381,
+          "identifiableTop1Interval95": [
+            0.9911845119685616,
+            0.9963768523953253
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3591,
+          "precision": 0.9899749373433584,
+          "precisionInterval95": [
+            0.9861528492175461,
+            0.9927498095254705
+          ],
+          "coverage": 0.7330067360685855,
+          "wrongAccepted": 36,
+          "acceptedWithoutInvoice": 6,
+          "brier": 0.034054987138068885
+        },
+        "v2_binary_logistic": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.9416146083613647,
+          "top1Interval95": [
+            0.9340755098878712,
+            0.9483392223477469
+          ],
+          "recall": {
+            "1": 0.9416146083613647,
+            "5": 0.9848630466122057,
+            "10": 0.9903892359442575,
+            "20": 0.992311388755406
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.9991071428571429,
+          "identifiableTop1Interval95": [
+            0.9973779893597623,
+            0.9996963080744569
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3722,
+          "precision": 0.9806555615260613,
+          "precisionInterval95": [
+            0.9757096660560263,
+            0.9846102788391085
+          ],
+          "coverage": 0.7597468871198204,
+          "wrongAccepted": 72,
+          "acceptedWithoutInvoice": 11,
+          "brier": 0.034716569693327086
+        },
+        "v2_rank_pairwise": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.9392119173474291,
+          "top1Interval95": [
+            0.9315396213864015,
+            0.9460741601841701
+          ],
+          "recall": {
+            "1": 0.9392119173474291,
+            "5": 0.9843825084094185,
+            "10": 0.9913503123498318,
+            "20": 0.992311388755406
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.9994047619047619,
+          "identifiableTop1Interval95": [
+            0.9978321032688455,
+            0.9998367524822696
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3622,
+          "precision": 0.9856432909994478,
+          "precisionInterval95": [
+            0.9812226783760358,
+            0.9890348199107069
+          ],
+          "coverage": 0.7393345580730761,
+          "wrongAccepted": 52,
+          "acceptedWithoutInvoice": 4,
+          "brier": 0.03841856144894063
+        },
+        "v2_without_ocr_training": {
+          "payments": 4899,
+          "withInvoice": 4162,
+          "top1": 0.9401729937530033,
+          "top1Interval95": [
+            0.9325535832570605,
+            0.9469805785795296
+          ],
+          "recall": {
+            "1": 0.9401729937530033,
+            "5": 0.9848630466122057,
+            "10": 0.9911100432484382,
+            "20": 0.992311388755406
+          },
+          "identifiable": 3360,
+          "identifiableTop1": 0.999702380952381,
+          "identifiableTop1Interval95": [
+            0.9983159517184964,
+            0.9999474623495147
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3747,
+          "precision": 0.9789164665065385,
+          "precisionInterval95": [
+            0.973802217486683,
+            0.983049706092281
+          ],
+          "coverage": 0.7648499693815064,
+          "wrongAccepted": 79,
+          "acceptedWithoutInvoice": 11,
+          "brier": 0.03429947379028645
+        }
+      },
+      "v2AgainstV1": {
+        "top1": {
+          "difference": 0.17779913503123498,
+          "interval95": [
+            0.1606155325799471,
+            0.19464371114299378
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        },
+        "identifiableTop1": {
+          "difference": 0.1556547619047619,
+          "interval95": [
+            0.14152923538230885,
+            0.1696588868940754
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        },
+        "correctlyAccepted": {
+          "difference": 0.5505205143906919,
+          "interval95": [
+            0.5312244897959184,
+            0.5709031467102574
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        }
+      },
+      "byKind": {
+        "corrupted": {
+          "v1_xgboost": {
+            "payments": 3062,
+            "top1": 0.767472240365774,
+            "identifiableTop1": 0.819419562880688,
+            "recall20": 0.8824297844546048,
+            "precision": 0.9524421593830334,
+            "coverage": 0.25408229915088176
+          },
+          "v2": {
+            "payments": 3062,
+            "top1": 0.9813847158719791,
+            "identifiableTop1": 0.9989251164457184,
+            "recall20": 0.9973873285434357,
+            "precision": 0.9978761061946902,
+            "coverage": 0.9225996080992815
+          }
+        },
+        "decoy_reference": {
+          "v1_xgboost": {
+            "payments": 222,
+            "top1": 0.7027027027027027,
+            "identifiableTop1": null,
+            "recall20": 0.990990990990991,
+            "precision": 0.6,
+            "coverage": 0.18018018018018017
+          },
+          "v2": {
+            "payments": 222,
+            "top1": 0.8423423423423423,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.8700564971751412,
+            "coverage": 0.7972972972972973
+          }
+        },
+        "foreign_reference": {
+          "v1_xgboost": {
+            "payments": 285,
+            "top1": 0.7087719298245614,
+            "identifiableTop1": 0.9347826086956522,
+            "recall20": 0.8842105263157894,
+            "precision": 0.9512195121951219,
+            "coverage": 0.14385964912280702
+          },
+          "v2": {
+            "payments": 285,
+            "top1": 0.8070175438596491,
+            "identifiableTop1": 1,
+            "recall20": 0.9649122807017544,
+            "precision": 0.9948186528497409,
+            "coverage": 0.6771929824561403
+          }
+        },
+        "missing": {
+          "v1_xgboost": {
+            "payments": 593,
+            "top1": 0.7588532883642496,
+            "identifiableTop1": 0.974025974025974,
+            "recall20": 0.9173693086003373,
+            "precision": 0.8048780487804879,
+            "coverage": 0.13827993254637436
+          },
+          "v2": {
+            "payments": 593,
+            "top1": 0.8026981450252951,
+            "identifiableTop1": 1,
+            "recall20": 0.9763912310286678,
+            "precision": 0.9852941176470589,
+            "coverage": 0.688026981450253
+          }
+        },
+        "no_invoice": {
+          "v1_xgboost": {
+            "payments": 495,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 495,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.00808080808080808
+          }
+        },
+        "overpaid": {
+          "v1_xgboost": {
+            "payments": 242,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.004132231404958678
+          },
+          "v2": {
+            "payments": 242,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        }
+      },
+      "byFamily": {
+        "cut_end": {
+          "v1_xgboost": {
+            "payments": 218,
+            "top1": 0.7889908256880734,
+            "identifiableTop1": 0.8770053475935828,
+            "recall20": 0.8899082568807339,
+            "precision": 0.95,
+            "coverage": 0.27522935779816515
+          },
+          "v2": {
+            "payments": 218,
+            "top1": 0.9541284403669725,
+            "identifiableTop1": 1,
+            "recall20": 0.9954128440366973,
+            "precision": 0.9948717948717949,
+            "coverage": 0.8944954128440367
+          }
+        },
+        "digits_only": {
+          "v1_xgboost": {
+            "payments": 212,
+            "top1": 0.8113207547169812,
+            "identifiableTop1": 0.8113207547169812,
+            "recall20": 0.8679245283018868,
+            "precision": 0.9719626168224299,
+            "coverage": 0.5047169811320755
+          },
+          "v2": {
+            "payments": 212,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.9952830188679245
+          }
+        },
+        "doubled": {
+          "v1_xgboost": {
+            "payments": 230,
+            "top1": 0.7434782608695653,
+            "identifiableTop1": 0.7887323943661971,
+            "recall20": 0.8695652173913043,
+            "precision": 0.9538461538461539,
+            "coverage": 0.2826086956521739
+          },
+          "v2": {
+            "payments": 230,
+            "top1": 0.991304347826087,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 0.995575221238938,
+            "coverage": 0.9826086956521739
+          }
+        },
+        "dropped": {
+          "v1_xgboost": {
+            "payments": 207,
+            "top1": 0.7536231884057971,
+            "identifiableTop1": 0.8157894736842105,
+            "recall20": 0.855072463768116,
+            "precision": 1,
+            "coverage": 0.1642512077294686
+          },
+          "v2": {
+            "payments": 207,
+            "top1": 0.9758454106280193,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.9420289855072463
+          }
+        },
+        "joined_date": {
+          "v1_xgboost": {
+            "payments": 202,
+            "top1": 0.7821782178217822,
+            "identifiableTop1": 0.7821782178217822,
+            "recall20": 0.9257425742574258,
+            "precision": 1,
+            "coverage": 0.07920792079207921
+          },
+          "v2": {
+            "payments": 202,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.9702970297029703
+          }
+        },
+        "neighbour_key": {
+          "v1_xgboost": {
+            "payments": 213,
+            "top1": 0.7746478873239436,
+            "identifiableTop1": 0.8080808080808081,
+            "recall20": 0.9295774647887324,
+            "precision": 0.972972972972973,
+            "coverage": 0.17370892018779344
+          },
+          "v2": {
+            "payments": 213,
+            "top1": 0.971830985915493,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.8591549295774648
+          }
+        },
+        "none": {
+          "v1_xgboost": {
+            "payments": 1837,
+            "top1": 0.7345454545454545,
+            "identifiableTop1": 0.961335676625659,
+            "recall20": 0.9236363636363636,
+            "precision": 0.7865853658536586,
+            "coverage": 0.08927599346761024
+          },
+          "v2": {
+            "payments": 1837,
+            "top1": 0.8118181818181818,
+            "identifiableTop1": 1,
+            "recall20": 0.9781818181818182,
+            "precision": 0.9565217391304348,
+            "coverage": 0.4256940664126293
+          }
+        },
+        "ocr": {
+          "v1_xgboost": {
+            "payments": 222,
+            "top1": 0.7117117117117117,
+            "identifiableTop1": 0.7345971563981043,
+            "recall20": 0.8738738738738738,
+            "precision": 0.8,
+            "coverage": 0.11261261261261261
+          },
+          "v2": {
+            "payments": 222,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "ocr_transposed": {
+          "v1_xgboost": {
+            "payments": 220,
+            "top1": 0.6818181818181818,
+            "identifiableTop1": 0.8224852071005917,
+            "recall20": 0.8681818181818182,
+            "precision": 0.8181818181818182,
+            "coverage": 0.1
+          },
+          "v2": {
+            "payments": 220,
+            "top1": 0.95,
+            "identifiableTop1": 1,
+            "recall20": 0.990909090909091,
+            "precision": 0.9801980198019802,
+            "coverage": 0.9181818181818182
+          }
+        },
+        "prose": {
+          "v1_xgboost": {
+            "payments": 188,
+            "top1": 0.8351063829787234,
+            "identifiableTop1": 0.8351063829787234,
+            "recall20": 0.8563829787234043,
+            "precision": 1,
+            "coverage": 0.5159574468085106
+          },
+          "v2": {
+            "payments": 188,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.9521276595744681
+          }
+        },
+        "spaced": {
+          "v1_xgboost": {
+            "payments": 239,
+            "top1": 0.8410041841004184,
+            "identifiableTop1": 0.8410041841004184,
+            "recall20": 0.8577405857740585,
+            "precision": 0.9928057553956835,
+            "coverage": 0.5815899581589958
+          },
+          "v2": {
+            "payments": 239,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "spoken_digits": {
+          "v1_xgboost": {
+            "payments": 228,
+            "top1": 0.7412280701754386,
+            "identifiableTop1": 0.850828729281768,
+            "recall20": 0.8640350877192983,
+            "precision": 0.8717948717948718,
+            "coverage": 0.17105263157894737
+          },
+          "v2": {
+            "payments": 228,
+            "top1": 0.9342105263157895,
+            "identifiableTop1": 0.9834254143646409,
+            "recall20": 0.9956140350877193,
+            "precision": 1,
+            "coverage": 0.7719298245614035
+          }
+        },
+        "swapped_parts": {
+          "v1_xgboost": {
+            "payments": 240,
+            "top1": 0.7833333333333333,
+            "identifiableTop1": 0.8318181818181818,
+            "recall20": 0.9,
+            "precision": 0.9545454545454546,
+            "coverage": 0.36666666666666664
+          },
+          "v2": {
+            "payments": 240,
+            "top1": 0.9958333333333333,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.9416666666666667
+          }
+        },
+        "transposed": {
+          "v1_xgboost": {
+            "payments": 200,
+            "top1": 0.775,
+            "identifiableTop1": 0.8636363636363636,
+            "recall20": 0.895,
+            "precision": 0.8636363636363636,
+            "coverage": 0.11
+          },
+          "v2": {
+            "payments": 200,
+            "top1": 0.99,
+            "identifiableTop1": 1,
+            "recall20": 0.99,
+            "precision": 1,
+            "coverage": 0.875
+          }
+        },
+        "with_other_number": {
+          "v1_xgboost": {
+            "payments": 243,
+            "top1": 0.7325102880658436,
+            "identifiableTop1": 0.824390243902439,
+            "recall20": 0.9012345679012346,
+            "precision": 0.8148148148148148,
+            "coverage": 0.1111111111111111
+          },
+          "v2": {
+            "payments": 243,
+            "top1": 0.9794238683127572,
+            "identifiableTop1": 1,
+            "recall20": 0.9917695473251029,
+            "precision": 1,
+            "coverage": 0.823045267489712
+          }
+        }
+      },
+      "latencyMs": {
+        "p50": 0.5608000000001994,
+        "p95": 1.3320000000003347
+      },
+      "mistakes": [
+        {
+          "id": "synthetic-184",
+          "kind": "corrupted",
+          "family": "ocr_transposed",
+          "reference": "5I/1010A1",
+          "truth": "SI/101014",
+          "confidence": 0.9886753974044094
+        },
+        {
+          "id": "synthetic-259",
+          "kind": "corrupted",
+          "family": "ocr_transposed",
+          "reference": "FT03S8-A",
+          "truth": "F70538-A",
+          "confidence": 0.9898434713287154
+        },
+        {
+          "id": "synthetic-504",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "BL25238 QUERY",
+          "truth": "BL-26547",
+          "confidence": 0.9925784869475358
+        },
+        {
+          "id": "synthetic-514",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "BL25909 QUERY",
+          "truth": "BL-25315",
+          "confidence": 0.9976103672171657
+        },
+        {
+          "id": "synthetic-949",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "71301",
+          "truth": null,
+          "confidence": 0.9852065605937678
+        },
+        {
+          "id": "synthetic-1146",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "SI102235 QUERY",
+          "truth": "SI/102352",
+          "confidence": 0.9983106795556335
+        },
+        {
+          "id": "synthetic-1472",
+          "kind": "missing",
+          "family": "none",
+          "reference": null,
+          "truth": "4401974",
+          "confidence": 0.8477376908892647
+        },
+        {
+          "id": "synthetic-1509",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "REF 516050",
+          "truth": null,
+          "confidence": 0.7047823594184547
+        },
+        {
+          "id": "synthetic-1577",
+          "kind": "missing",
+          "family": "none",
+          "reference": null,
+          "truth": "BL-28065",
+          "confidence": 0.866501445795126
+        },
+        {
+          "id": "synthetic-1991",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "ARD10055 QUERY",
+          "truth": "AR-T10097",
+          "confidence": 0.9803984773034233
+        },
+        {
+          "id": "synthetic-2085",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "INV202600211 QUERY",
+          "truth": "INV-2026-00224",
+          "confidence": 0.8053989151223128
+        },
+        {
+          "id": "synthetic-2194",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "REF 958260",
+          "truth": null,
+          "confidence": 0.8714505714431302
+        },
+        {
+          "id": "synthetic-2273",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "F70252A QUERY",
+          "truth": "F70239-A",
+          "confidence": 0.9967538466615368
+        },
+        {
+          "id": "synthetic-2552",
+          "kind": "missing",
+          "family": "none",
+          "reference": null,
+          "truth": "BL-25590",
+          "confidence": 0.7214126189739536
+        },
+        {
+          "id": "synthetic-2651",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "20260860GB QUERY",
+          "truth": "2026/0925/GB",
+          "confidence": 0.9829838191896596
+        },
+        {
+          "id": "synthetic-2720",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "20260686GB QUERY",
+          "truth": "2026/0725/GB",
+          "confidence": 0.9948344771883665
+        },
+        {
+          "id": "synthetic-2894",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "ARZ10571 QUERY",
+          "truth": "AR-I10606",
+          "confidence": 0.99657970402845
+        },
+        {
+          "id": "synthetic-2958",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "ART10565 QUERY",
+          "truth": "AR-U10644",
+          "confidence": 0.9945498671590108
+        },
+        {
+          "id": "synthetic-2978",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "ARK10608 QUERY",
+          "truth": "AR-S10746",
+          "confidence": 0.9913196699624831
+        },
+        {
+          "id": "synthetic-3170",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "SI102505 QUERY",
+          "truth": "SI/102493",
+          "confidence": 0.9946978234726633
+        },
+        {
+          "id": "synthetic-3211",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "SI102232 QUERY",
+          "truth": "SI/102442",
+          "confidence": 0.9965065787865672
+        },
+        {
+          "id": "synthetic-3250",
+          "kind": "corrupted",
+          "family": "ocr_transposed",
+          "reference": "FTO83B-A",
+          "truth": "F70883-A",
+          "confidence": 0.9845793868273134
+        },
+        {
+          "id": "synthetic-3251",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "F70754A QUERY",
+          "truth": "F70830-A",
+          "confidence": 0.9942840691814803
+        },
+        {
+          "id": "synthetic-3296",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "F70663A QUERY",
+          "truth": "F70689-A",
+          "confidence": 0.9951072471856343
+        },
+        {
+          "id": "synthetic-3573",
+          "kind": "decoy_reference",
+          "family": "none",
+          "reference": "BL23027 QUERY",
+          "truth": "BL-23313",
+          "confidence": 0.9952769124792613
+        }
+      ]
+    },
+    "retail": {
+      "exactRuleAllocations": 178,
+      "models": {
+        "v1_logistic": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.86125,
+          "top1Interval95": [
+            0.8468413861912955,
+            0.8745039803253669
+          ],
+          "recall": {
+            "1": 0.86125,
+            "5": 0.89375,
+            "10": 0.89625,
+            "20": 0.89625
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9354361754558896,
+          "identifiableTop1Interval95": [
+            0.9238983438485331,
+            0.9453282599360412
+          ],
+          "identifiableRecall20": 0.9576145884672252,
+          "accepted": 567,
+          "precision": 0.9982363315696648,
+          "precisionInterval95": [
+            0.9900780789872252,
+            0.9996886093550401
+          ],
+          "coverage": 0.20092133238837703,
+          "wrongAccepted": 1,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.1904389873817727
+        },
+        "v1_xgboost": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.8370833333333333,
+          "top1Interval95": [
+            0.8217719607525448,
+            0.8513173143477779
+          ],
+          "recall": {
+            "1": 0.8370833333333333,
+            "5": 0.8920833333333333,
+            "10": 0.8958333333333334,
+            "20": 0.89625
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9112863479546575,
+          "identifiableTop1Interval95": [
+            0.8981244573474276,
+            0.9228937666007638
+          ],
+          "identifiableRecall20": 0.9576145884672252,
+          "accepted": 362,
+          "precision": 0.9972375690607734,
+          "precisionInterval95": [
+            0.9845202246006706,
+            0.9995122091083444
+          ],
+          "coverage": 0.12827781715095676,
+          "wrongAccepted": 1,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.5001668468190538
+        },
+        "v2": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.9433333333333334,
+          "top1Interval95": [
+            0.9333550084434031,
+            0.9518946685735851
+          ],
+          "recall": {
+            "1": 0.9433333333333334,
+            "5": 0.9683333333333334,
+            "10": 0.9720833333333333,
+            "20": 0.9725
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9985214391325776,
+          "identifiableTop1Interval95": [
+            0.9956616576519461,
+            0.9994970403990974
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 2033,
+          "precision": 0.9778652238071815,
+          "precisionInterval95": [
+            0.970511369959479,
+            0.9834165152526064
+          ],
+          "coverage": 0.7204110559886605,
+          "wrongAccepted": 45,
+          "acceptedWithoutInvoice": 20,
+          "brier": 0.05512698677679515
+        },
+        "v2_logistic": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.9416666666666667,
+          "top1Interval95": [
+            0.9315649217453242,
+            0.9503567489670889
+          ],
+          "recall": {
+            "1": 0.9416666666666667,
+            "5": 0.9666666666666667,
+            "10": 0.9708333333333333,
+            "20": 0.9725
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9901429275505175,
+          "identifiableTop1Interval95": [
+            0.9848232755225316,
+            0.9936100662587463
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 2067,
+          "precision": 0.9704886308659894,
+          "precisionInterval95": [
+            0.9622746857501052,
+            0.9769569773573
+          ],
+          "coverage": 0.7324592487597449,
+          "wrongAccepted": 61,
+          "acceptedWithoutInvoice": 32,
+          "brier": 0.0502114865759522
+        },
+        "v2_binary_logistic": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.94,
+          "top1Interval95": [
+            0.9297769702543937,
+            0.9488166941534443
+          ],
+          "recall": {
+            "1": 0.94,
+            "5": 0.9695833333333334,
+            "10": 0.97125,
+            "20": 0.9725
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9990142927550517,
+          "identifiableTop1Interval95": [
+            0.9964128949904145,
+            0.9997296475470857
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 2095,
+          "precision": 0.9747016706443914,
+          "precisionInterval95": [
+            0.9670587267270994,
+            0.9806068808156517
+          ],
+          "coverage": 0.7423812898653437,
+          "wrongAccepted": 53,
+          "acceptedWithoutInvoice": 22,
+          "brier": 0.03940775138253944
+        },
+        "v2_rank_pairwise": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.9441666666666667,
+          "top1Interval95": [
+            0.9342508798528277,
+            0.9526628003164481
+          ],
+          "recall": {
+            "1": 0.9441666666666667,
+            "5": 0.9695833333333334,
+            "10": 0.9716666666666667,
+            "20": 0.9725
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9985214391325776,
+          "identifiableTop1Interval95": [
+            0.9956616576519461,
+            0.9994970403990974
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 2047,
+          "precision": 0.9765510503175379,
+          "precisionInterval95": [
+            0.9690484639771726,
+            0.982268302758981
+          ],
+          "coverage": 0.72537207654146,
+          "wrongAccepted": 48,
+          "acceptedWithoutInvoice": 23,
+          "brier": 0.053062476722202837
+        },
+        "v2_without_ocr_training": {
+          "payments": 2822,
+          "withInvoice": 2400,
+          "top1": 0.9429166666666666,
+          "top1Interval95": [
+            0.9329072818698885,
+            0.9515103935709559
+          ],
+          "recall": {
+            "1": 0.9429166666666666,
+            "5": 0.9691666666666666,
+            "10": 0.9720833333333333,
+            "20": 0.9725
+          },
+          "identifiable": 2029,
+          "identifiableTop1": 0.9985214391325776,
+          "identifiableTop1Interval95": [
+            0.9956616576519461,
+            0.9994970403990974
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 2100,
+          "precision": 0.9680952380952381,
+          "precisionInterval95": [
+            0.9596820772868586,
+            0.9747989216628723
+          ],
+          "coverage": 0.744153082919915,
+          "wrongAccepted": 67,
+          "acceptedWithoutInvoice": 30,
+          "brier": 0.047693986663943616
+        }
+      },
+      "v2AgainstV1": {
+        "top1": {
+          "difference": 0.10625,
+          "interval95": [
+            0.09333333333333334,
+            0.12
+          ],
+          "resampledBy": "payment",
+          "resamples": 2000
+        },
+        "identifiableTop1": {
+          "difference": 0.08723509117792015,
+          "interval95": [
+            0.07491375061606703,
+            0.09955643173977329
+          ],
+          "resampledBy": "payment",
+          "resamples": 2000
+        },
+        "correctlyAccepted": {
+          "difference": 0.576541459957477,
+          "interval95": [
+            0.559177888022679,
+            0.5942593905031892
+          ],
+          "resampledBy": "payment",
+          "resamples": 2000
+        }
+      },
+      "byKind": {
+        "corrupted": {
+          "v1_xgboost": {
+            "payments": 1744,
+            "top1": 0.8256880733944955,
+            "identifiableTop1": 0.8950345694531741,
+            "recall20": 0.8795871559633027,
+            "precision": 0.9965397923875432,
+            "coverage": 0.16571100917431192
+          },
+          "v2": {
+            "payments": 1744,
+            "top1": 0.9627293577981652,
+            "identifiableTop1": 0.9981143934632307,
+            "recall20": 0.9827981651376146,
+            "precision": 0.9881889763779528,
+            "coverage": 0.8738532110091743
+          }
+        },
+        "decoy_reference": {
+          "v1_xgboost": {
+            "payments": 80,
+            "top1": 0.975,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.0875
+          },
+          "v2": {
+            "payments": 80,
+            "top1": 0.9875,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.4125
+          }
+        },
+        "foreign_reference": {
+          "v1_xgboost": {
+            "payments": 195,
+            "top1": 0.8205128205128205,
+            "identifiableTop1": 0.951048951048951,
+            "recall20": 0.9076923076923077,
+            "precision": 1,
+            "coverage": 0.09743589743589744
+          },
+          "v2": {
+            "payments": 195,
+            "top1": 0.8461538461538461,
+            "identifiableTop1": 1,
+            "recall20": 0.9076923076923077,
+            "precision": 0.9735099337748344,
+            "coverage": 0.7743589743589744
+          }
+        },
+        "missing": {
+          "v1_xgboost": {
+            "payments": 381,
+            "top1": 0.868766404199475,
+            "identifiableTop1": 0.9796610169491525,
+            "recall20": 0.9448818897637795,
+            "precision": 1,
+            "coverage": 0.12335958005249344
+          },
+          "v2": {
+            "payments": 381,
+            "top1": 0.89501312335958,
+            "identifiableTop1": 1,
+            "recall20": 0.952755905511811,
+            "precision": 0.9901639344262295,
+            "coverage": 0.800524934383202
+          }
+        },
+        "no_invoice": {
+          "v1_xgboost": {
+            "payments": 264,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 264,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.07575757575757576
+          }
+        },
+        "overpaid": {
+          "v1_xgboost": {
+            "payments": 158,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 158,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        }
+      },
+      "byFamily": {
+        "cut_end": {
+          "v1_xgboost": {
+            "payments": 116,
+            "top1": 0.8017241379310345,
+            "identifiableTop1": 0.9393939393939394,
+            "recall20": 0.8620689655172413,
+            "precision": 1,
+            "coverage": 0.12931034482758622
+          },
+          "v2": {
+            "payments": 116,
+            "top1": 0.9224137931034483,
+            "identifiableTop1": 1,
+            "recall20": 0.9741379310344828,
+            "precision": 0.9705882352941176,
+            "coverage": 0.8793103448275862
+          }
+        },
+        "digits_only": {
+          "v1_xgboost": {
+            "payments": 141,
+            "top1": 0.8723404255319149,
+            "identifiableTop1": 0.8723404255319149,
+            "recall20": 0.8723404255319149,
+            "precision": 1,
+            "coverage": 0.5673758865248227
+          },
+          "v2": {
+            "payments": 141,
+            "top1": 0.9929078014184397,
+            "identifiableTop1": 0.9929078014184397,
+            "recall20": 1,
+            "precision": 0.9929078014184397,
+            "coverage": 1
+          }
+        },
+        "doubled": {
+          "v1_xgboost": {
+            "payments": 126,
+            "top1": 0.8333333333333334,
+            "identifiableTop1": 0.9051724137931034,
+            "recall20": 0.873015873015873,
+            "precision": 1,
+            "coverage": 0.1111111111111111
+          },
+          "v2": {
+            "payments": 126,
+            "top1": 0.9761904761904762,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 0.9827586206896551,
+            "coverage": 0.9206349206349206
+          }
+        },
+        "dropped": {
+          "v1_xgboost": {
+            "payments": 159,
+            "top1": 0.8238993710691824,
+            "identifiableTop1": 0.8791946308724832,
+            "recall20": 0.9056603773584906,
+            "precision": 1,
+            "coverage": 0.11320754716981132
+          },
+          "v2": {
+            "payments": 159,
+            "top1": 0.9685534591194969,
+            "identifiableTop1": 1,
+            "recall20": 0.9748427672955975,
+            "precision": 1,
+            "coverage": 0.9433962264150944
+          }
+        },
+        "joined_date": {
+          "v1_xgboost": {
+            "payments": 148,
+            "top1": 0.7567567567567568,
+            "identifiableTop1": 0.7567567567567568,
+            "recall20": 0.8581081081081081,
+            "precision": 0.9090909090909091,
+            "coverage": 0.07432432432432433
+          },
+          "v2": {
+            "payments": 148,
+            "top1": 0.9932432432432432,
+            "identifiableTop1": 0.9932432432432432,
+            "recall20": 1,
+            "precision": 0.9924242424242424,
+            "coverage": 0.8918918918918919
+          }
+        },
+        "neighbour_key": {
+          "v1_xgboost": {
+            "payments": 123,
+            "top1": 0.8373983739837398,
+            "identifiableTop1": 0.8793103448275862,
+            "recall20": 0.926829268292683,
+            "precision": 1,
+            "coverage": 0.056910569105691054
+          },
+          "v2": {
+            "payments": 123,
+            "top1": 0.967479674796748,
+            "identifiableTop1": 0.9913793103448276,
+            "recall20": 0.983739837398374,
+            "precision": 0.9885057471264368,
+            "coverage": 0.7073170731707317
+          }
+        },
+        "none": {
+          "v1_xgboost": {
+            "payments": 1078,
+            "top1": 0.8673780487804879,
+            "identifiableTop1": 0.9703196347031964,
+            "recall20": 0.9405487804878049,
+            "precision": 1,
+            "coverage": 0.06771799628942486
+          },
+          "v2": {
+            "payments": 1078,
+            "top1": 0.8917682926829268,
+            "identifiableTop1": 1,
+            "recall20": 0.9451219512195121,
+            "precision": 0.9469548133595285,
+            "coverage": 0.47217068645640076
+          }
+        },
+        "ocr": {
+          "v1_xgboost": {
+            "payments": 129,
+            "top1": 0.8604651162790697,
+            "identifiableTop1": 0.925,
+            "recall20": 0.8992248062015504,
+            "precision": 1,
+            "coverage": 0.07751937984496124
+          },
+          "v2": {
+            "payments": 129,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "ocr_transposed": {
+          "v1_xgboost": {
+            "payments": 133,
+            "top1": 0.7969924812030075,
+            "identifiableTop1": 0.954954954954955,
+            "recall20": 0.849624060150376,
+            "precision": 1,
+            "coverage": 0.09022556390977443
+          },
+          "v2": {
+            "payments": 133,
+            "top1": 0.9473684210526315,
+            "identifiableTop1": 1,
+            "recall20": 0.9548872180451128,
+            "precision": 0.9586776859504132,
+            "coverage": 0.9097744360902256
+          }
+        },
+        "prose": {
+          "v1_xgboost": {
+            "payments": 31,
+            "top1": 0.9032258064516129,
+            "identifiableTop1": 0.9032258064516129,
+            "recall20": 0.9354838709677419,
+            "precision": 1,
+            "coverage": 0.4838709677419355
+          },
+          "v2": {
+            "payments": 31,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.967741935483871
+          }
+        },
+        "spaced": {
+          "v1_xgboost": {
+            "payments": 154,
+            "top1": 0.8636363636363636,
+            "identifiableTop1": 0.8636363636363636,
+            "recall20": 0.8701298701298701,
+            "precision": 1,
+            "coverage": 0.4675324675324675
+          },
+          "v2": {
+            "payments": 154,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "spoken_digits": {
+          "v1_xgboost": {
+            "payments": 129,
+            "top1": 0.7984496124031008,
+            "identifiableTop1": 0.9444444444444444,
+            "recall20": 0.8449612403100775,
+            "precision": 1,
+            "coverage": 0.08527131782945736
+          },
+          "v2": {
+            "payments": 129,
+            "top1": 0.9302325581395349,
+            "identifiableTop1": 1,
+            "recall20": 0.9457364341085271,
+            "precision": 1,
+            "coverage": 0.8062015503875969
+          }
+        },
+        "swapped_parts": {
+          "v1_xgboost": {
+            "payments": 127,
+            "top1": 0.7952755905511811,
+            "identifiableTop1": 0.989010989010989,
+            "recall20": 0.8582677165354331,
+            "precision": 1,
+            "coverage": 0.08661417322834646
+          },
+          "v2": {
+            "payments": 127,
+            "top1": 0.889763779527559,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 0.9782608695652174,
+            "coverage": 0.7244094488188977
+          }
+        },
+        "transposed": {
+          "v1_xgboost": {
+            "payments": 118,
+            "top1": 0.8220338983050848,
+            "identifiableTop1": 0.8899082568807339,
+            "recall20": 0.9067796610169492,
+            "precision": 1,
+            "coverage": 0.059322033898305086
+          },
+          "v2": {
+            "payments": 118,
+            "top1": 0.9576271186440678,
+            "identifiableTop1": 1,
+            "recall20": 0.9830508474576272,
+            "precision": 0.975609756097561,
+            "coverage": 0.6949152542372882
+          }
+        },
+        "with_other_number": {
+          "v1_xgboost": {
+            "payments": 110,
+            "top1": 0.8545454545454545,
+            "identifiableTop1": 0.9285714285714286,
+            "recall20": 0.9,
+            "precision": 1,
+            "coverage": 0.05454545454545454
+          },
+          "v2": {
+            "payments": 110,
+            "top1": 0.9363636363636364,
+            "identifiableTop1": 1,
+            "recall20": 0.9454545454545454,
+            "precision": 0.9880952380952381,
+            "coverage": 0.7636363636363637
+          }
+        }
+      },
+      "latencyMs": {
+        "p50": 0.5996999999988475,
+        "p95": 1.4176000000006752
+      },
+      "mistakes": [
+        {
+          "id": "retail-39",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "761775",
+          "truth": null,
+          "confidence": 0.7307175602824948
+        },
+        {
+          "id": "retail-159",
+          "kind": "corrupted",
+          "family": "digits_only",
+          "reference": "568168?",
+          "truth": "568168",
+          "confidence": 0.9666337445273422
+        },
+        {
+          "id": "retail-177",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "301375",
+          "truth": null,
+          "confidence": 0.9940710924043925
+        },
+        {
+          "id": "retail-260",
+          "kind": "corrupted",
+          "family": "cut_end",
+          "reference": "5739",
+          "truth": "573934",
+          "confidence": 0.9847571627284687
+        },
+        {
+          "id": "retail-334",
+          "kind": "corrupted",
+          "family": "ocr_transposed",
+          "reference": "5G89GT",
+          "truth": "569867",
+          "confidence": 0.7090034670387177
+        },
+        {
+          "id": "retail-395",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "REF 620861",
+          "truth": null,
+          "confidence": 0.9784287265352591
+        },
+        {
+          "id": "retail-472",
+          "kind": "corrupted",
+          "family": "neighbour_key",
+          "reference": "589457",
+          "truth": "579457",
+          "confidence": 0.9518973338376662
+        },
+        {
+          "id": "retail-484",
+          "kind": "corrupted",
+          "family": "cut_end",
+          "reference": "57714",
+          "truth": "577140",
+          "confidence": 0.9941564530534148
+        },
+        {
+          "id": "retail-535",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "507865",
+          "truth": null,
+          "confidence": 0.9225552136349545
+        },
+        {
+          "id": "retail-584",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "DEPOSIT",
+          "truth": null,
+          "confidence": 0.7318651798915253
+        },
+        {
+          "id": "retail-637",
+          "kind": "foreign_reference",
+          "family": "none",
+          "reference": "MONTHLY RUN 7",
+          "truth": "580102",
+          "confidence": 0.9970691868506414
+        },
+        {
+          "id": "retail-691",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "REF 111010",
+          "truth": null,
+          "confidence": 0.7495902739085711
+        },
+        {
+          "id": "retail-854",
+          "kind": "corrupted",
+          "family": "with_other_number",
+          "reference": "PO 63869 561527 ACC 643",
+          "truth": "565127",
+          "confidence": 0.9711146641211545
+        },
+        {
+          "id": "retail-889",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "REF 766631",
+          "truth": null,
+          "confidence": 0.9875426406482929
+        },
+        {
+          "id": "retail-895",
+          "kind": "corrupted",
+          "family": "ocr_transposed",
+          "reference": "5BO9Z9",
+          "truth": "580299",
+          "confidence": 0.9643165106278985
+        },
+        {
+          "id": "retail-1015",
+          "kind": "corrupted",
+          "family": "doubled",
+          "reference": "5715549",
+          "truth": "571549",
+          "confidence": 0.8580172175461878
+        },
+        {
+          "id": "retail-1057",
+          "kind": "missing",
+          "family": "none",
+          "reference": null,
+          "truth": "568966",
+          "confidence": 0.8549068187733195
+        },
+        {
+          "id": "retail-1097",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "474475",
+          "truth": null,
+          "confidence": 0.7260784513946601
+        },
+        {
+          "id": "retail-1187",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "893375",
+          "truth": null,
+          "confidence": 0.9653275440810816
+        },
+        {
+          "id": "retail-1191",
+          "kind": "corrupted",
+          "family": "transposed",
+          "reference": "655990",
+          "truth": "565990",
+          "confidence": 0.9649733620338968
+        },
+        {
+          "id": "retail-1329",
+          "kind": "missing",
+          "family": "none",
+          "reference": null,
+          "truth": "572077",
+          "confidence": 0.816967175788366
+        },
+        {
+          "id": "retail-1370",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "REF 766866",
+          "truth": null,
+          "confidence": 0.9189102473087296
+        },
+        {
+          "id": "retail-1484",
+          "kind": "corrupted",
+          "family": "swapped_parts",
+          "reference": "512 573",
+          "truth": "573512",
+          "confidence": 0.9564455880312691
+        },
+        {
+          "id": "retail-1544",
+          "kind": "corrupted",
+          "family": "ocr_transposed",
+          "reference": "S79IS3",
+          "truth": "579135",
+          "confidence": 0.9912647952200633
+        },
+        {
+          "id": "retail-1723",
+          "kind": "no_invoice",
+          "family": "none",
+          "reference": "DEPOSIT",
+          "truth": null,
+          "confidence": 0.7941230446490698
+        }
+      ]
+    },
+    "historical_test": {
+      "exactRuleAllocations": 0,
+      "models": {
+        "v1_logistic": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.8397997496871089,
+          "top1Interval95": [
+            0.8291451787406835,
+            0.8499101698143835
+          ],
+          "recall": {
+            "1": 0.8397997496871089,
+            "5": 0.952023362536504,
+            "10": 0.9539007092198581,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 0.9969928922908693,
+          "identifiableTop1Interval95": [
+            0.9946229658971902,
+            0.9983200385189483
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 2520,
+          "precision": 0.984920634920635,
+          "precisionInterval95": [
+            0.9793709397413811,
+            0.9889941113775165
+          ],
+          "coverage": 0.4375759680500087,
+          "wrongAccepted": 38,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.06152613141899114
+        },
+        "v1_xgboost": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.871506049228202,
+          "top1Interval95": [
+            0.8617347947878594,
+            0.8806823788011979
+          ],
+          "recall": {
+            "1": 0.871506049228202,
+            "5": 0.9534835210680017,
+            "10": 0.9539007092198581,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9989509103834531,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3964,
+          "precision": 0.9891523713420787,
+          "precisionInterval95": [
+            0.9854210437363262,
+            0.9919365201341669
+          ],
+          "coverage": 0.6883139433929502,
+          "wrongAccepted": 43,
+          "acceptedWithoutInvoice": 1,
+          "brier": 0.0346862795826955
+        },
+        "v2": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.8719232373800584,
+          "top1Interval95": [
+            0.8621647538880716,
+            0.8810861279251171
+          ],
+          "recall": {
+            "1": 0.8719232373800584,
+            "5": 0.9526491447642887,
+            "10": 0.9539007092198581,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 0.9898851831601968,
+          "identifiableTop1Interval95": [
+            0.9860897645092379,
+            0.9926527348932486
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3493,
+          "precision": 0.9991411394217006,
+          "precisionInterval95": [
+            0.9974777013896995,
+            0.9997078731584873
+          ],
+          "coverage": 0.6065289112693176,
+          "wrongAccepted": 3,
+          "acceptedWithoutInvoice": 1,
+          "brier": 0.05101490329163483
+        },
+        "v2_logistic": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.8206090947017105,
+          "top1Interval95": [
+            0.8094925592199773,
+            0.831212211025043
+          ],
+          "recall": {
+            "1": 0.8206090947017105,
+            "5": 0.9395077179808093,
+            "10": 0.9536921151439299,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9989509103834531,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3662,
+          "precision": 0.9934462042599672,
+          "precisionInterval95": [
+            0.9902663189095263,
+            0.9955918807464544
+          ],
+          "coverage": 0.6358742837298142,
+          "wrongAccepted": 24,
+          "acceptedWithoutInvoice": 4,
+          "brier": 0.04599070820288692
+        },
+        "v2_binary_logistic": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.871506049228202,
+          "top1Interval95": [
+            0.8617347947878594,
+            0.8806823788011979
+          ],
+          "recall": {
+            "1": 0.871506049228202,
+            "5": 0.9530663329161452,
+            "10": 0.9539007092198581,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9989509103834531,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3847,
+          "precision": 0.9896022874967507,
+          "precisionInterval95": [
+            0.9858729548675932,
+            0.9923547655351364
+          ],
+          "coverage": 0.667997916304914,
+          "wrongAccepted": 40,
+          "acceptedWithoutInvoice": 8,
+          "brier": 0.04177625016729933
+        },
+        "v2_rank_pairwise": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.8660826032540676,
+          "top1Interval95": [
+            0.8561482613279685,
+            0.87543070534738
+          ],
+          "recall": {
+            "1": 0.8660826032540676,
+            "5": 0.9530663329161452,
+            "10": 0.9539007092198581,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 0.9928922908693275,
+          "identifiableTop1Interval95": [
+            0.9896055448498057,
+            0.9951448605199953
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3407,
+          "precision": 0.9973583798062812,
+          "precisionInterval95": [
+            0.9949868111695132,
+            0.998609607966456
+          ],
+          "coverage": 0.5915957631533252,
+          "wrongAccepted": 9,
+          "acceptedWithoutInvoice": 4,
+          "brier": 0.052706883237705365
+        },
+        "v2_without_ocr_training": {
+          "payments": 5759,
+          "withInvoice": 4794,
+          "top1": 0.8712974551522736,
+          "top1Interval95": [
+            0.8615198275389984,
+            0.880480491937993
+          ],
+          "recall": {
+            "1": 0.8712974551522736,
+            "5": 0.9532749269920734,
+            "10": 0.9539007092198581,
+            "20": 0.9539007092198581
+          },
+          "identifiable": 3658,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9989509103834531,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3742,
+          "precision": 0.9853019775521111,
+          "precisionInterval95": [
+            0.980918407736354,
+            0.9886901309696072
+          ],
+          "coverage": 0.6497655843028304,
+          "wrongAccepted": 55,
+          "acceptedWithoutInvoice": 24,
+          "brier": 0.04850869374426198
+        }
+      },
+      "v2AgainstV1": {
+        "top1": {
+          "difference": 0.00041718815185648727,
+          "interval95": [
+            -0.007926574885273258,
+            0.008343763037129746
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        },
+        "identifiableTop1": {
+          "difference": -0.010114816839803172,
+          "interval95": [
+            -0.01366867140513942,
+            -0.007107709130672498
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        },
+        "correctlyAccepted": {
+          "difference": -0.0748393818371245,
+          "interval95": [
+            -0.08178503212363257,
+            -0.06806737280777912
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        }
+      },
+      "byKind": {
+        "after_due": {
+          "v1_xgboost": {
+            "payments": 246,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 246,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.7926829268292683
+          }
+        },
+        "before_due": {
+          "v1_xgboost": {
+            "payments": 230,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 230,
+            "top1": 0.9434782608695652,
+            "identifiableTop1": 0.9434782608695652,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.5304347826086957
+          }
+        },
+        "combined": {
+          "v1_xgboost": {
+            "payments": 238,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 238,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "duplicate_amount": {
+          "v1_xgboost": {
+            "payments": 221,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 221,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "duplicate_looking": {
+          "v1_xgboost": {
+            "payments": 255,
+            "top1": 0.39215686274509803,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.25,
+            "coverage": 0.01568627450980392
+          },
+          "v2": {
+            "payments": 255,
+            "top1": 0.6823529411764706,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "incorrect_customer": {
+          "v1_xgboost": {
+            "payments": 240,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 240,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "incorrect_reference": {
+          "v1_xgboost": {
+            "payments": 217,
+            "top1": 0.5529953917050692,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.3640552995391705
+          },
+          "v2": {
+            "payments": 217,
+            "top1": 0.5391705069124424,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.018433179723502304
+          }
+        },
+        "misleading": {
+          "v1_xgboost": {
+            "payments": 228,
+            "top1": 0.7192982456140351,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.7577639751552795,
+            "coverage": 0.706140350877193
+          },
+          "v2": {
+            "payments": 228,
+            "top1": 0.7412280701754386,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.979381443298969,
+            "coverage": 0.42543859649122806
+          }
+        },
+        "missing": {
+          "v1_xgboost": {
+            "payments": 215,
+            "top1": 0.6325581395348837,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.2837209302325581
+          },
+          "v2": {
+            "payments": 215,
+            "top1": 0.4604651162790698,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.009302325581395349
+          }
+        },
+        "missing_customer": {
+          "v1_xgboost": {
+            "payments": 237,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 237,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "near_amount": {
+          "v1_xgboost": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "no_match": {
+          "v1_xgboost": {
+            "payments": 230,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 230,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "outside_candidates": {
+          "v1_xgboost": {
+            "payments": 221,
+            "top1": 0,
+            "identifiableTop1": null,
+            "recall20": 0,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 221,
+            "top1": 0,
+            "identifiableTop1": null,
+            "recall20": 0,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "overpayment": {
+          "v1_xgboost": {
+            "payments": 257,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.0038910505836575876
+          },
+          "v2": {
+            "payments": 257,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.0038910505836575876
+          }
+        },
+        "partial": {
+          "v1_xgboost": {
+            "payments": 229,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 229,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "punctuation": {
+          "v1_xgboost": {
+            "payments": 255,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 255,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "removed_prefix": {
+          "v1_xgboost": {
+            "payments": 219,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 219,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "removed_suffix": {
+          "v1_xgboost": {
+            "payments": 234,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 234,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "rounding": {
+          "v1_xgboost": {
+            "payments": 214,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 214,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "similar_customer": {
+          "v1_xgboost": {
+            "payments": 226,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 226,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "stale": {
+          "v1_xgboost": {
+            "payments": 213,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 213,
+            "top1": 0.8873239436619719,
+            "identifiableTop1": 0.8873239436619719,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.4835680751173709
+          }
+        },
+        "truncated": {
+          "v1_xgboost": {
+            "payments": 222,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 222,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "typo": {
+          "v1_xgboost": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "underpayment": {
+          "v1_xgboost": {
+            "payments": 267,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 267,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "whitespace": {
+          "v1_xgboost": {
+            "payments": 223,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 223,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        }
+      },
+      "byFamily": {
+        "after_due": {
+          "v1_xgboost": {
+            "payments": 246,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 246,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.7926829268292683
+          }
+        },
+        "before_due": {
+          "v1_xgboost": {
+            "payments": 230,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 230,
+            "top1": 0.9434782608695652,
+            "identifiableTop1": 0.9434782608695652,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.5304347826086957
+          }
+        },
+        "combined": {
+          "v1_xgboost": {
+            "payments": 238,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 238,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "duplicate_amount": {
+          "v1_xgboost": {
+            "payments": 221,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 221,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "duplicate_looking": {
+          "v1_xgboost": {
+            "payments": 255,
+            "top1": 0.39215686274509803,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.25,
+            "coverage": 0.01568627450980392
+          },
+          "v2": {
+            "payments": 255,
+            "top1": 0.6823529411764706,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "incorrect_customer": {
+          "v1_xgboost": {
+            "payments": 240,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 240,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "incorrect_reference": {
+          "v1_xgboost": {
+            "payments": 217,
+            "top1": 0.5529953917050692,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.3640552995391705
+          },
+          "v2": {
+            "payments": 217,
+            "top1": 0.5391705069124424,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.018433179723502304
+          }
+        },
+        "misleading": {
+          "v1_xgboost": {
+            "payments": 228,
+            "top1": 0.7192982456140351,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.7577639751552795,
+            "coverage": 0.706140350877193
+          },
+          "v2": {
+            "payments": 228,
+            "top1": 0.7412280701754386,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 0.979381443298969,
+            "coverage": 0.42543859649122806
+          }
+        },
+        "missing": {
+          "v1_xgboost": {
+            "payments": 215,
+            "top1": 0.6325581395348837,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.2837209302325581
+          },
+          "v2": {
+            "payments": 215,
+            "top1": 0.4604651162790698,
+            "identifiableTop1": null,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.009302325581395349
+          }
+        },
+        "missing_customer": {
+          "v1_xgboost": {
+            "payments": 237,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 237,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "near_amount": {
+          "v1_xgboost": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "no_match": {
+          "v1_xgboost": {
+            "payments": 230,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 230,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "outside_candidates": {
+          "v1_xgboost": {
+            "payments": 221,
+            "top1": 0,
+            "identifiableTop1": null,
+            "recall20": 0,
+            "precision": null,
+            "coverage": 0
+          },
+          "v2": {
+            "payments": 221,
+            "top1": 0,
+            "identifiableTop1": null,
+            "recall20": 0,
+            "precision": null,
+            "coverage": 0
+          }
+        },
+        "overpayment": {
+          "v1_xgboost": {
+            "payments": 257,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.0038910505836575876
+          },
+          "v2": {
+            "payments": 257,
+            "top1": null,
+            "identifiableTop1": null,
+            "recall20": null,
+            "precision": 0,
+            "coverage": 0.0038910505836575876
+          }
+        },
+        "partial": {
+          "v1_xgboost": {
+            "payments": 229,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 229,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "punctuation": {
+          "v1_xgboost": {
+            "payments": 255,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 255,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "removed_prefix": {
+          "v1_xgboost": {
+            "payments": 219,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 219,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "removed_suffix": {
+          "v1_xgboost": {
+            "payments": 234,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 234,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "rounding": {
+          "v1_xgboost": {
+            "payments": 214,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 214,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "similar_customer": {
+          "v1_xgboost": {
+            "payments": 226,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 226,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "stale": {
+          "v1_xgboost": {
+            "payments": 213,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 213,
+            "top1": 0.8873239436619719,
+            "identifiableTop1": 0.8873239436619719,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.4835680751173709
+          }
+        },
+        "truncated": {
+          "v1_xgboost": {
+            "payments": 222,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 222,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "typo": {
+          "v1_xgboost": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 211,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "underpayment": {
+          "v1_xgboost": {
+            "payments": 267,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 267,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "whitespace": {
+          "v1_xgboost": {
+            "payments": 223,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          },
+          "v2": {
+            "payments": 223,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        }
+      },
+      "latencyMs": {
+        "p50": 0.7721999999994296,
+        "p95": 1.5976000000009662
+      },
+      "mistakes": [
+        {
+          "id": "main-299-9",
+          "kind": "misleading",
+          "family": "misleading",
+          "reference": "Payment INV698186main2999R",
+          "truth": "INV-707281-main-299-9-B",
+          "confidence": 0.8311159597032695
+        },
+        {
+          "id": "main-358-7",
+          "kind": "misleading",
+          "family": "misleading",
+          "reference": "Payment INV175878main3587E",
+          "truth": "INV-208306-main-358-7-G",
+          "confidence": 0.8275719346881425
+        },
+        {
+          "id": "main-2019-8",
+          "kind": "overpayment",
+          "family": "overpayment",
+          "reference": "Remittance INV916498main20198B",
+          "truth": null,
+          "confidence": 0.7115708850981264
+        }
+      ]
+    },
+    "historical_withheld": {
+      "exactRuleAllocations": 0,
+      "models": {
+        "v1_logistic": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 0.923,
+          "top1Interval95": [
+            0.9129099410290701,
+            0.9320081132385053
+          ],
+          "recall": {
+            "1": 0.923,
+            "5": 1,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 0.923,
+          "identifiableTop1Interval95": [
+            0.9129099410290701,
+            0.9320081132385053
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 207,
+          "precision": 1,
+          "precisionInterval95": [
+            0.9817796867411365,
+            1
+          ],
+          "coverage": 0.069,
+          "wrongAccepted": 0,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.2720593371370754
+        },
+        "v1_xgboost": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 0.7686666666666667,
+          "top1Interval95": [
+            0.7532390051889453,
+            0.7834071348738332
+          ],
+          "recall": {
+            "1": 0.7686666666666667,
+            "5": 0.9993333333333333,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 0.7686666666666667,
+          "identifiableTop1Interval95": [
+            0.7532390051889453,
+            0.7834071348738332
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 1590,
+          "precision": 0.9993710691823899,
+          "precisionInterval95": [
+            0.9964459205081937,
+            0.9998889724949759
+          ],
+          "coverage": 0.53,
+          "wrongAccepted": 1,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.14646947672512606
+        },
+        "v2": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 1,
+          "top1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3000,
+          "precision": 1,
+          "precisionInterval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "coverage": 1,
+          "wrongAccepted": 0,
+          "acceptedWithoutInvoice": 0,
+          "brier": 6.80218472342685e-7
+        },
+        "v2_logistic": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 1,
+          "top1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3000,
+          "precision": 1,
+          "precisionInterval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "coverage": 1,
+          "wrongAccepted": 0,
+          "acceptedWithoutInvoice": 0,
+          "brier": 0.000009430860149360332
+        },
+        "v2_binary_logistic": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 1,
+          "top1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3000,
+          "precision": 1,
+          "precisionInterval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "coverage": 1,
+          "wrongAccepted": 0,
+          "acceptedWithoutInvoice": 0,
+          "brier": 2.29471206242217e-7
+        },
+        "v2_rank_pairwise": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 1,
+          "top1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3000,
+          "precision": 1,
+          "precisionInterval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "coverage": 1,
+          "wrongAccepted": 0,
+          "acceptedWithoutInvoice": 0,
+          "brier": 3.7678495879598614e-7
+        },
+        "v2_without_ocr_training": {
+          "payments": 3000,
+          "withInvoice": 3000,
+          "top1": 1,
+          "top1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "recall": {
+            "1": 1,
+            "5": 1,
+            "10": 1,
+            "20": 1
+          },
+          "identifiable": 3000,
+          "identifiableTop1": 1,
+          "identifiableTop1Interval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "identifiableRecall20": 1,
+          "accepted": 3000,
+          "precision": 1,
+          "precisionInterval95": [
+            0.9987211043351955,
+            1.0000000000000002
+          ],
+          "coverage": 1,
+          "wrongAccepted": 0,
+          "acceptedWithoutInvoice": 0,
+          "brier": 9.216369846761718e-7
+        }
+      },
+      "v2AgainstV1": {
+        "top1": {
+          "difference": 0.23133333333333334,
+          "interval95": [
+            0.21566666666666667,
+            0.24633333333333332
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        },
+        "identifiableTop1": {
+          "difference": 0.23133333333333334,
+          "interval95": [
+            0.21566666666666667,
+            0.24633333333333332
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        },
+        "correctlyAccepted": {
+          "difference": 0.4703333333333333,
+          "interval95": [
+            0.45266666666666666,
+            0.48933333333333334
+          ],
+          "resampledBy": "ledger",
+          "resamples": 2000
+        }
+      },
+      "byKind": {
+        "ocr": {
+          "v1_xgboost": {
+            "payments": 1471,
+            "top1": 0.7851801495581238,
+            "identifiableTop1": 0.7851801495581238,
+            "recall20": 1,
+            "precision": 0.9987745098039216,
+            "coverage": 0.5547246770904147
+          },
+          "v2": {
+            "payments": 1471,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "transposed": {
+          "v1_xgboost": {
+            "payments": 1529,
+            "top1": 0.7527795945062132,
+            "identifiableTop1": 0.7527795945062132,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.5062132112491825
+          },
+          "v2": {
+            "payments": 1529,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        }
+      },
+      "byFamily": {
+        "ocr": {
+          "v1_xgboost": {
+            "payments": 1471,
+            "top1": 0.7851801495581238,
+            "identifiableTop1": 0.7851801495581238,
+            "recall20": 1,
+            "precision": 0.9987745098039216,
+            "coverage": 0.5547246770904147
+          },
+          "v2": {
+            "payments": 1471,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        },
+        "transposed": {
+          "v1_xgboost": {
+            "payments": 1529,
+            "top1": 0.7527795945062132,
+            "identifiableTop1": 0.7527795945062132,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 0.5062132112491825
+          },
+          "v2": {
+            "payments": 1529,
+            "top1": 1,
+            "identifiableTop1": 1,
+            "recall20": 1,
+            "precision": 1,
+            "coverage": 1
+          }
+        }
+      },
+      "latencyMs": {
+        "p50": 1.2822000000014668,
+        "p95": 2.080600000001141
+      },
+      "mistakes": []
+    }
+  }
+}

@@ -46,7 +46,7 @@ export type Decision = { ranked: Ranked[]; confidence: number; noInvoice: number
 export function match(m: MatcherModel, index: InvoiceIndex, payment: Payment): Decision {
   const pool = index.find(payment);
   if (!pool.length) return { ranked: [], confidence: 0, noInvoice: 1, accept: false };
-  const rows = features(payment, pool), scores = rows.map(r => margin(m.ranker, r));
+  const rows = features(payment, pool, index.around(payment)), scores = rows.map(r => margin(m.ranker, r));
   const order = scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a] || a - b);
   const c = context(rows, scores, order), confidence = sigmoid(margin(m.right, c));
   const at = (name: typeof FEATURES[number], i: number) => rows[i][FEATURES.indexOf(name)];

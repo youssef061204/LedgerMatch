@@ -4,7 +4,7 @@
  * unusual amount can each fail alone. Every channel is bounded.
  */
 import type { Candidate, Invoice, Payment } from '../../domain/matching';
-import { compact, grams, lookalike } from './text';
+import { bestStretch, compact, grams, lookalike, similarity } from './text';
 
 export const POOL = 20;
 const PER_CHANNEL = 24;
@@ -46,7 +46,7 @@ export class InvoiceIndex {
   /** Shared rules with the exact matcher: same currency, enough balance, and the stated customer. */
   private fits(e: Entry, p: Payment) { return e.invoice.currency === p.currency && e.remaining >= p.amount && (!p.customerId || p.customerId === e.invoice.customerId); }
 
-  private byReference(p: Payment): [number, number][] {
+  private spelledLike(p: Payment): [number, number][] {
     const reference = compact((p.reference ?? '').slice(0, 200));
     if (reference.length < 3) return [];
     const words = (p.reference ?? '').slice(0, 200).split(/[\s,;:()[\]{}"'<>]+/).map(compact).filter(w => /\d/.test(w) && w.length >= 3);
@@ -60,7 +60,7 @@ export class InvoiceIndex {
       const weight = Math.log1p(total / list.length);
       for (const i of list) score.set(i, (score.get(i) ?? 0) + weight);
     }
-    return [...score].filter(([i]) => this.fits(this.entries[i], p)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, PER_CHANNEL);
+    return [...score].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   }
   private byBalance(p: Payment): number[] {
     const list = this.byAmount.get(p.currency) ?? [];
@@ -83,9 +83,24 @@ export class InvoiceIndex {
     return list.slice(Math.max(0, at - PER_CHANNEL), at + 4).filter(i => this.fits(this.entries[i], p));
   }
 
+  /** How well the reference names an open invoice the rules exclude: too small, another customer, another currency. */
+  namesExcluded(p: Payment): number {
+    const reference = compact((p.reference ?? '').slice(0, 200));
+    let best = 0;
+    for (const [i] of this.spelledLike(p).slice(0, 6)) if (!this.fits(this.entries[i], p)) { const id = compact(this.entries[i].invoice.id); best = Math.max(best, similarity(bestStretch(reference, id), id.length)); }
+    return best;
+  }
+  /** How ordinary this amount is here: open invoices within 1% of it. In a big ledger an equal amount is weaker evidence. */
+  crowd(p: Payment): number {
+    const list = this.byAmount.get(p.currency) ?? [], value = (i: number) => this.entries[i].remaining;
+    return firstAtLeast(list, value, Math.floor(p.amount * 1.01) + 1) - firstAtLeast(list, value, Math.ceil(p.amount * 0.99));
+  }
+
+  around(p: Payment) { return { crowd: this.crowd(p), excluded: this.namesExcluded(p) }; }
+
   /** The pool, best first, with the channels that found each invoice. */
   find(p: Payment, limit = POOL): { invoice: Invoice; remaining: number; channels: Channel[]; referenceScore: number }[] {
-    const reference = this.byReference(p), amount = this.byBalance(p), account = this.byAccount(p);
+    const reference = this.spelledLike(p).filter(([i]) => this.fits(this.entries[i], p)).slice(0, PER_CHANNEL), amount = this.byBalance(p), account = this.byAccount(p);
     const pool = new Map<number, { channels: Channel[]; rank: number; referenceScore: number }>();
     const add = (i: number, channel: Channel, place: number, referenceScore = 0) => {
       const e = pool.get(i) ?? { channels: [], rank: 0, referenceScore: 0 };

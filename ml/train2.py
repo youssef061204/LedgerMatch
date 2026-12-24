@@ -32,6 +32,7 @@ class Split:
         self.n = np.asarray([g["n"] for g in meta["groups"]])
         self.valid = np.asarray([g["valid"] for g in meta["groups"]])
         self.kind = np.asarray([g["kind"] for g in meta["groups"]])
+        self.size = np.asarray([g["size"] for g in meta["groups"]])
         self.start = np.concatenate([[0], np.cumsum(self.n)[:-1]])
         self.qid = np.repeat(np.arange(len(self.n)), self.n)
 
@@ -48,7 +49,7 @@ def ranked(split, scores, names):
         t = order[0]
         right[g] = split.y[s + t] == 1
         f = lambda name: x[t, col[name]]
-        rows.append([v[t], v[t] - v[order[1]] if n > 1 else 10, n, f("reference_missing"), f("reference_has_digits"), f("customer_given"), x[:, col["stretch_similarity"]].max(), f("stretch_similarity"), f("stretch_lead"), f("whole_similarity"), f("amount_exact"), f("exact_rivals"), f("amount_gap_ratio"), f("days_since_invoice")])
+        rows.append([v[t], v[t] - v[order[1]] if n > 1 else 10, n, f("reference_missing"), f("reference_has_digits"), f("customer_given"), x[:, col["stretch_similarity"]].max(), f("stretch_similarity"), f("stretch_lead"), f("whole_similarity"), f("amount_exact"), f("exact_rivals"), f("amount_gap_ratio"), f("days_since_invoice"), f("crowd_log"), f("another_is_exact"), f("named_but_other_exact"), f("names_excluded"), f("names_excluded_lead")])
         keep.append(g)
     return right, np.asarray(rows, dtype=np.float32), np.asarray(keep)
 
@@ -93,6 +94,20 @@ def limit(probability, right, payments, target):
     return best
 
 
+SIZES = {"up to 300 invoices": (0, 300), "600 to 1,500": (301, 1500), "6,000": (1501, 10**9)}
+
+
+def everywhere(probability, right, size, all_sizes, target):
+    """One limit that reaches the target in every ledger-size group, not just on average."""
+    groups = {}
+    for name, (lo, hi) in SIZES.items():
+        k = (size >= lo) & (size <= hi)
+        groups[name] = limit(probability[k], right[k], int(((all_sizes >= lo) & (all_sizes <= hi)).sum()), target)
+    t = max(g["threshold"] for g in groups.values())
+    taken = probability >= t
+    return {"target": target, "threshold": t, "accepted": int(taken.sum()), "precision": float(right[taken].mean()) if taken.any() else None, "coverage": float(taken.sum() / len(all_sizes)), "groups": groups}
+
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument("--data", default=".local/ml2"); a.add_argument("--output", default="models/matcher-v2.json"); a = a.parse_args()
     d = Path(a.data); manifest = json.loads((d / "manifest.json").read_text()); names = manifest["features"]; began = time.time()
@@ -131,11 +146,11 @@ def main():
             use = min(b, key=b.get)
             final = plain if use == "linear" else xgb.XGBClassifier(**kw).fit(ctx, y)
             options[what] = {"predictor": linear(final) if use == "linear" else trees(final), "brier": b, "p": final.predict_proba(tctx)[:, 1], "y": ty}
-        table = [limit(options["right"]["p"], options["right"]["y"], len(S["threshold"].n), target) for target in (0.99, 0.98, 0.95)]
+        table = [everywhere(options["right"]["p"], options["right"]["y"], S["threshold"].size[tkeep], S["threshold"].size, target) for target in (0.99, 0.98, 0.95)]
         models[name] = {"ranker": linear(m) if name == "logistic" else trees(m), "right": options["right"]["predictor"], "absent": options["absent"]["predictor"], "threshold": table[0]["threshold"], "limits": table, "calibrationBrier": {k: v["brier"] for k, v in options.items()}, "selectionTop1": score}
         probe = S["selection"].x[:200]
         parity.append({"model": name, "x": probe.tolist(), "ranker": np.asarray(predict(probe)).tolist(), "context": tctx[:100].tolist(), "right": options["right"]["p"][:100].tolist(), "absent": options["absent"]["p"][:100].tolist()})
-        print(name, round(score, 4), table[0], flush=True)
+        print(name, round(score, 4), json.dumps(table[0]), flush=True)
     selected = max(models, key=lambda k: models[k]["selectionTop1"])
     git = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     body = {"version": "2.0.0", "features": names, "selected": selected, "models": models}
