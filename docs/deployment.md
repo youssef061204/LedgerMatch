@@ -17,6 +17,33 @@ Compose starts PostgreSQL, applies checksum-tracked SQL migrations, then starts 
 
 To use host Node.js instead, start only the database with `docker compose up -d db`, then follow README install/migrate/build/start instructions and run `npm run worker` in a second terminal. Web and worker processes must use the same `.env` database URL. Browser tests expect the web app and worker to already be running.
 
+## Public demo on Railway
+
+Prices were read from the vendors' own pages on 2026-12-24 for one web service, one always-on worker and PostgreSQL.
+
+| Host | Estimated monthly cost | Notes |
+|---|---:|---|
+| Railway Hobby | US$5 to US$6.50 | US$5 fee includes US$5 of usage. All three parts in one project. |
+| Fly.io | US$5 to US$10 | Cheapest managed PostgreSQL is US$4. |
+| Hetzner | from EUR 5.49 | One server you maintain yourself, database included. The cheapest size was unavailable. |
+| Render | US$20 | US$7 web, US$7 worker, US$6 PostgreSQL. |
+
+Vercel can host the web part, but its Hobby plan cannot keep a worker running all month. The earlier Vercel and Render plan (commit `0b4229d`) was reverted five minutes after it was made. The commit gives no reason and no deployment logs remain, so the cause is unknown. That plan also used a free Render database that expires, open to every IP address.
+
+1. Create a Railway project with PostgreSQL and two services from this repository, `web` and `worker`.
+2. Set the config file path of `web` to `/deploy/railway.web.json` and of `worker` to `/deploy/railway.worker.json`. The web service applies migrations before each release.
+3. Generate a domain for `web` only. Set these variables on both services: `DATABASE_URL` (the private URL), a new `SESSION_PASSWORD`, `APP_ORIGIN` (the public https address), `COOKIE_SECURE=true`, `ML_ENABLED=true`, `ML_MODEL_FILE=ranker.json`, `DEMO_SESSION_HOURS=24`, `DEMO_RETENTION_HOURS=24`, `MAX_CSV_MB=1` and `CLIENT_IP_HEADER`.
+4. `CLIENT_IP_HEADER` must be a header that the host's proxy overwrites. Confirm that a request sending its own value does not change the visitor being limited.
+5. Set a usage limit, then run the browser suite with `PLAYWRIGHT_BASE_URL` set to the public address.
+
+| Protection | Behaviour |
+|---|---|
+| Isolation | Every visitor gets a separate workspace. |
+| Expiry | Sessions end after `DEMO_SESSION_HOURS`. The worker deletes the whole workspace `DEMO_RETENTION_HOURS` later. With that variable unset, nothing is ever deleted. |
+| Rate limits | Per visitor: 30 new demos an hour, 60 changes a minute, 300 reads a minute. Overall: 500 new demos an hour. Per workspace: 20 runs an hour. Addresses are stored only as keyed hashes, for about two hours. |
+| Health | `/api/health` checks the web service and database. `/api/health/worker` returns 503 when the worker has been silent for a minute or a run has waited over two minutes. |
+| Errors | JSON logs with stack traces. A visitor who sees an error also gets a request ID that appears in the log. |
+
 ## Hosting checklist
 
 1. Choose hosting that supports a web container, an always-running worker container and PostgreSQL. No paid resources are provisioned by these instructions.
@@ -29,6 +56,6 @@ To use host Node.js instead, start only the database with `docker compose up -d 
 
 ## Operational limits
 
-Use synthetic records only. The default Compose database credentials are for loopback-only local development. The demo has no invitation UI or identity recovery. Session expiry prevents access but is not an automatic data-retention policy: plan periodic expiration cleanup before opening a long-lived public demo. Use a disposable database for integration/benchmark runs; the tests intentionally preserve immutable evidence. Set hosting resource and database-connection limits, backups and access controls appropriate to the intended demo lifetime. CSV exports are bounded by application limits; this is not a streaming accounting archive.
+Use synthetic records only. The default Compose database credentials are for loopback-only local development. The demo has no invitation UI or identity recovery. Expired workspaces are deleted only when `DEMO_RETENTION_HOURS` is set. Use a disposable database for integration/benchmark runs; the tests intentionally preserve immutable evidence. Set hosting resource and database-connection limits, backups and access controls appropriate to the intended demo lifetime. CSV exports are bounded by application limits; this is not a streaming accounting archive.
 
 Monitor queue failures and logs when a run is slow or remains queued. The worker must stay running; restarting only the website does not process pending jobs. Queue recovery may repeat work after interruption and must not be described as exactly-once delivery.
