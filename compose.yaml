@@ -22,7 +22,7 @@ services:
       APP_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       ML_ENABLED: ${ML_ENABLED:-true}
-      ML_MODEL_FILE: ${ML_MODEL_FILE:-ranker.json}
+      ML_MODEL_FILE: ${ML_MODEL_FILE:-matcher-v2.json}
     depends_on:
       db: {condition: service_healthy}
   app:

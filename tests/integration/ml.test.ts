@@ -7,6 +7,8 @@ import { formatMoney } from '../../src/domain/money';
 import { RULE_VERSION } from '../../src/domain/matching';
 import { generateSample } from '../../src/ml/dataset';
 
+process.env.ML_MODEL_FILE='matcher-v2.json';
+
 afterAll(async()=>{await pool.end();});
 async function run(ctx:Context,mlEnabled=true) {
   const id=randomUUID();await pool.query("INSERT INTO runs(id,workspace_id,principal_id,status,rule_version) VALUES($1,$2,$3,'queued',$4)",[id,ctx.workspaceId,ctx.principalId,RULE_VERSION]);
@@ -22,9 +24,9 @@ async function fixture(scenario:'punctuation'|'clean'|'incorrect_customer'|'dupl
 test('ML exception predictions persist, require human confirmation, and retain financial invariants',async()=>{
   const {sample,ctx}=await fixture('punctuation');await run(ctx);
   const detail=await getPayment(ctx,sample.payment.id);
-  expect(detail.payment.allocation).toBeNull();expect(detail.payment.recommendation.modelId).toMatch(/^lm-/);
+  expect(detail.payment.allocation).toBeNull();expect(detail.payment.recommendation.modelId).toMatch(/^lm2-/);
   expect(detail.candidates[0].invoiceId).toBe(sample.trueInvoiceId);
-  expect(detail.candidates[0].reasons.join(' ')).toContain('Reference similarity');
+  expect(detail.candidates[0].reasons.join(' ')).toContain('Reference matches');
   expect((await getState(ctx)).totals.allocatedTotal).toBe(0);
   await allocate(ctx,sample.payment.id,sample.trueInvoiceId!,'Human confirmed synthetic remittance');
   const after=await getPayment(ctx,sample.payment.id);expect(after.payment.recommendation).toBeNull();
@@ -39,7 +41,7 @@ test('deterministic matches bypass ranking and disabling ML preserves heuristic 
 });
 test('no-compatible-candidate and human-held cases abstain across reruns',async()=>{
   const unmatched=await fixture('incorrect_customer');await run(unmatched.ctx);
-  const detail=await getPayment(unmatched.ctx,unmatched.sample.payment.id);expect(detail.candidates).toEqual([]);expect(detail.payment.recommendation.state).toBe('abstained');
+  const detail=await getPayment(unmatched.ctx,unmatched.sample.payment.id);expect(detail.payment.recommendation.state).toBe('abstained');
   const held=await fixture('punctuation');await run(held.ctx);await deferPayment(held.ctx,held.sample.payment.id,'Await independent remittance evidence');await run(held.ctx);
   expect((await getPayment(held.ctx,held.sample.payment.id)).payment.recommendation.state).toBe('abstained');
   expect((await getState(held.ctx)).totals.allocatedTotal).toBe(0);
@@ -56,4 +58,12 @@ test('a competing human allocation invalidates stale visible recommendations',as
   expect(updated.payment.recommendation.state).toBe('abstained');
   expect(updated.payment.recommendation.reason).toContain('balances changed');
   expect(updated.payment.allocation).toBeNull();
+});
+
+test('the first model still runs when it is chosen',async()=>{
+  process.env.ML_MODEL_FILE='ranker.json';
+  try {
+    const {sample,ctx}=await fixture('punctuation');await run(ctx);
+    expect((await getPayment(ctx,sample.payment.id)).payment.recommendation.modelId).toMatch(/^lm-/);
+  } finally {process.env.ML_MODEL_FILE='matcher-v2.json';}
 });

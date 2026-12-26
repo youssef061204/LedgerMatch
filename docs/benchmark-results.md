@@ -22,9 +22,9 @@ Historical unchanged-code run: 60.834 seconds. Independently reproduced unchange
 
 | Mode | Median seconds | Min / max seconds | Payments/s | Batch p95 ms |
 |---|---:|---:|---:|---:|
-| baseline | 37.011 | 33.553 / 46.888 | 2702 | 63.93 |
-| optimized | 16.826 | 16.594 / 18.428 | 5943 | 229.22 |
-| integrated | 17.613 | 17.445 / 18.172 | 5678 | 234.97 |
+| baseline | 33.881 | 24.374 / 39.110 | 2952 | 62.40 |
+| optimized | 18.494 | 17.334 / 18.941 | 5407 | 249.35 |
+| integrated | 18.154 | 17.535 / 18.550 | 5509 | 246.97 |
 
 Local Node process and PostgreSQL Docker on same host. Identical freshly imported seed-42 workloads; queue wait excluded. Modes rotated across trials; no forced cold caches or GC. Existing evidence retained.
 

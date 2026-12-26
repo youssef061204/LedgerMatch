@@ -32,7 +32,7 @@ Vercel can host the web part, but its Hobby plan cannot keep a worker running al
 
 1. Create a Railway project with PostgreSQL and two services from this repository, `web` and `worker`.
 2. Set the config file path of `web` to `/deploy/railway.web.json` and of `worker` to `/deploy/railway.worker.json`. The web service applies migrations before each release.
-3. Generate a domain for `web` only. Set these variables on both services: `DATABASE_URL` (the private URL), a new `SESSION_PASSWORD`, `APP_ORIGIN` (the public https address), `COOKIE_SECURE=true`, `ML_ENABLED=true`, `ML_MODEL_FILE=ranker.json`, `DEMO_SESSION_HOURS=24`, `DEMO_RETENTION_HOURS=24`, `MAX_CSV_MB=1` and `CLIENT_IP_HEADER`.
+3. Generate a domain for `web` only. Set these variables on both services: `DATABASE_URL` (the private URL), a new `SESSION_PASSWORD`, `APP_ORIGIN` (the public https address), `COOKIE_SECURE=true`, `ML_ENABLED=true`, `ML_MODEL_FILE=matcher-v2.json`, `DEMO_SESSION_HOURS=24`, `DEMO_RETENTION_HOURS=24`, `MAX_CSV_MB=1` and `CLIENT_IP_HEADER`.
 4. `CLIENT_IP_HEADER` must be a header that the host's proxy overwrites. Confirm that a request sending its own value does not change the visitor being limited.
 5. Set a usage limit, then run the browser suite with `PLAYWRIGHT_BASE_URL` set to the public address.
 

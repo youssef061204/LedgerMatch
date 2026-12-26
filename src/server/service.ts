@@ -9,7 +9,8 @@ import { reconcile, RULE_VERSION, type Invoice, type Payment } from '../domain/m
 import { getBoss, QUEUE } from './queue';
 import { performance } from 'node:perf_hooks';
 import { loadRanker } from './ml';
-import { rankCandidates } from '../ml/model';
+import { rankReviews } from './ml';
+import { checkSplit, splitPayment, type Line, type OpenInvoice } from '../domain/allocation';
 
 /** How long a demo session lasts. Seven days unless the host sets a shorter time. */
 export const SESSION_SECONDS=(Number(process.env.DEMO_SESSION_HOURS)||7*24)*3600;
@@ -72,6 +73,8 @@ export async function importRecords(ctx:Context,input:ImportInput) {
       if(input.type==='invoice') await c.query('INSERT INTO invoices SELECT $1,x.id,x."customerId",x."invoiceDate",x."dueDate",x.amount,x.currency,$2 FROM jsonb_to_recordset($3::jsonb) AS x(id text,"customerId" text,"invoiceDate" date,"dueDate" date,amount bigint,currency text)',[ctx.workspaceId,id,rows]);
       else await c.query('INSERT INTO payments(workspace_id,id,customer_id,payment_date,amount,currency,reference,import_id) SELECT $1,x.id,x."customerId",x."paymentDate",x.amount,x.currency,x.reference,$2 FROM jsonb_to_recordset($3::jsonb) AS x(id text,"customerId" text,"paymentDate" date,amount bigint,currency text,reference text)',[ctx.workspaceId,id,rows]);
     }
+    // Fresh statistics after a bulk load, so the next run gets index plans straight away.
+    if(fresh.length>=5000) await c.query(`ANALYZE ${table}`);
     await audit(c,ctx,'import_completed',id,`Imported ${fresh.length} ${input.type} records; ${skipped} identical records skipped.`,{filename:input.filename,hash,recordCount:fresh.length,skipped});
     return {id,rowCount:fresh.length,skipped,duplicate:false};
   });
@@ -89,7 +92,7 @@ export async function seedWorkspace(ctx:Context,reset=false,size=240) {
   return {invoices,payments};
 }
 const invoiceSelect='SELECT id,customer_id AS "customerId",invoice_date AS "invoiceDate",due_date AS "dueDate",amount,currency,paid,outstanding,status FROM invoice_balances';
-const paymentSelect=`SELECT p.id,p.customer_id AS "customerId",p.payment_date AS "paymentDate",p.amount,p.currency,p.reference,CASE WHEN a.id IS NOT NULL THEN 'allocated' ELSE p.review_status END AS status,p.review_status AS "reviewStatus",coalesce(a.explanation,p.explanation) AS explanation,p.candidates,p.recommendation,CASE WHEN a.id IS NULL THEN NULL ELSE jsonb_build_object('id',a.id,'invoiceId',a.invoice_id,'amount',a.amount,'explanation',a.explanation) END AS allocation FROM payments p LEFT JOIN allocations a ON a.workspace_id=p.workspace_id AND a.payment_id=p.id AND a.reversed_at IS NULL`;
+const paymentSelect=`SELECT p.id,p.customer_id AS "customerId",p.payment_date AS "paymentDate",p.amount,p.currency,p.reference,CASE WHEN a.id IS NOT NULL THEN 'allocated' ELSE p.review_status END AS status,p.review_status AS "reviewStatus",coalesce(a.explanation,p.explanation) AS explanation,p.candidates,p.recommendation,CASE WHEN a.id IS NULL THEN NULL ELSE jsonb_build_object('id',a.id,'amount',a.allocated,'credit',a.credit,'explanation',a.explanation)||(SELECT jsonb_build_object('invoiceId',min(l.invoice_id),'lines',jsonb_agg(jsonb_build_object('invoiceId',l.invoice_id,'amount',l.amount) ORDER BY l.amount DESC,l.invoice_id)) FROM allocations l WHERE l.group_id=a.id) END AS allocation FROM payments p LEFT JOIN allocation_groups a ON a.workspace_id=p.workspace_id AND a.payment_id=p.id AND a.reversed_at IS NULL`;
 const auditSelect=`SELECT e.id,coalesce(p.name,'Reconciliation worker') AS actor,e.action,e.entity_id AS "entityId",e.explanation,e.changes,e.created_at AS "createdAt" FROM audit_events e LEFT JOIN principals p ON p.id::text=e.actor`;
 export async function getState(ctx:Context,options:{view?:string;page?:number;search?:string;status?:string}={}) {
   const member=await requireMember(ctx);
@@ -97,7 +100,7 @@ export async function getState(ctx:Context,options:{view?:string;page?:number;se
   return transaction(async c=>{
     await c.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const workspace=(await c.query('SELECT id,name,currency FROM workspaces WHERE id=$1',[ctx.workspaceId])).rows[0];
-    const totals=(await c.query(`SELECT (SELECT coalesce(sum(amount),0)::bigint FROM invoices WHERE workspace_id=$1) AS "invoiceTotal",(SELECT coalesce(sum(amount),0)::bigint FROM allocations WHERE workspace_id=$1 AND reversed_at IS NULL) AS "allocatedTotal",(SELECT coalesce(sum(amount),0)::bigint FROM payments WHERE workspace_id=$1) AS "paymentTotal",(SELECT count(*)::int FROM invoices WHERE workspace_id=$1) AS "invoiceCount",(SELECT count(*)::int FROM payments WHERE workspace_id=$1) AS "paymentCount",(SELECT count(*)::int FROM payments p WHERE workspace_id=$1 AND review_status<>'pending' AND NOT EXISTS(SELECT 1 FROM allocations a WHERE a.workspace_id=p.workspace_id AND a.payment_id=p.id AND a.reversed_at IS NULL)) AS "exceptionCount"`,[ctx.workspaceId])).rows[0];
+    const totals=(await c.query(`SELECT (SELECT coalesce(sum(amount),0)::bigint FROM invoices WHERE workspace_id=$1) AS "invoiceTotal",(SELECT coalesce(sum(amount),0)::bigint FROM allocations WHERE workspace_id=$1 AND reversed_at IS NULL) AS "allocatedTotal",(SELECT coalesce(sum(amount),0)::bigint FROM payments WHERE workspace_id=$1) AS "paymentTotal",(SELECT coalesce(sum(credit),0)::bigint FROM allocation_groups WHERE workspace_id=$1 AND reversed_at IS NULL AND credit>0) AS "creditTotal",(SELECT count(*)::int FROM invoices WHERE workspace_id=$1) AS "invoiceCount",(SELECT count(*)::int FROM payments WHERE workspace_id=$1) AS "paymentCount",(SELECT count(*)::int FROM payments p WHERE workspace_id=$1 AND review_status<>'pending' AND NOT EXISTS(SELECT 1 FROM allocations a WHERE a.workspace_id=p.workspace_id AND a.payment_id=p.id AND a.reversed_at IS NULL)) AS "exceptionCount"`,[ctx.workspaceId])).rows[0];
     totals.outstandingTotal=totals.invoiceTotal-totals.allocatedTotal; totals.unallocatedTotal=totals.paymentTotal-totals.allocatedTotal;
     const run=(await c.query('SELECT id,status,processed,total,error,created_at AS "createdAt" FROM runs WHERE workspace_id=$1 ORDER BY created_at DESC LIMIT 1',[ctx.workspaceId])).rows[0]??null;
     const page=Math.max(1,Math.floor(options.page??1)),pageSize=options.view==='dashboard'?5:25;
@@ -129,23 +132,39 @@ export async function getPayment(ctx:Context,id:string,search='') {
   }
   const invoices=(await pool.query(`${invoiceSelect} WHERE workspace_id=$1 AND currency=$2 AND outstanding >= $3 AND ($4::text IS NULL OR customer_id=$4) AND (id ILIKE $5 OR customer_id ILIKE $5) ORDER BY id LIMIT 100`,[ctx.workspaceId,payment.currency,payment.amount,payment.customerId,`%${search.replace(/[\\%_]/g,'\\$&')}%`])).rows;
   const events=(await pool.query(`${auditSelect} WHERE e.workspace_id=$1 AND (e.entity_id=$2 OR e.changes->>'paymentId'=$2) ORDER BY e.created_at DESC LIMIT 100`,[ctx.workspaceId,id])).rows;
-  return {payment,candidates:payment.candidates,invoices,audit:events};
+  // Splits are worked out from current balances on every read, so they can't go stale.
+  const split=payment.allocation?null:splitPayment(payment,await openInvoices(pool,ctx,payment));
+  return {payment,candidates:payment.candidates,splits:split?.splits.filter(s=>s.lines.length>1||s.credit>0)??[],splitSearch:split&&{considered:split.considered,searched:split.searched,complete:split.complete},invoices,audit:events};
 }
 function validateNote(note:string) { if(typeof note!=='string'||note.trim().length<3||note.length>2000) throw new AppError('Enter an explanation between 3 and 2,000 characters.',422); }
-export async function allocate(ctx:Context,paymentId:string,invoiceId:string,note:string) {
+/** Open invoices that could share this payment: its customer's, or the ones whose id is written in the reference. */
+async function openInvoices(c:Pick<Client,'query'>,ctx:Context,p:{customerId:string|null;currency:string;reference:string|null}):Promise<OpenInvoice[]> {
+  const fields='SELECT id,customer_id AS "customerId",currency,invoice_date AS "invoiceDate",outstanding FROM invoice_balances';
+  if(p.customerId) return (await c.query(`${fields} WHERE workspace_id=$1 AND currency=$2 AND customer_id=$3 AND outstanding>0 ORDER BY invoice_date DESC,id LIMIT 500`,[ctx.workspaceId,p.currency,p.customerId])).rows;
+  if(!p.reference) return [];
+  return (await c.query(`${fields} WHERE workspace_id=$1 AND currency=$2 AND outstanding>0 AND length(id)>=3 AND position(regexp_replace(upper(id),'[^A-Z0-9]','','g') in regexp_replace(upper($3),'[^A-Z0-9]','','g'))>0 ORDER BY id LIMIT 50`,[ctx.workspaceId,p.currency,p.reference.slice(0,1000)])).rows;
+}
+/** Allocates a payment to one invoice, or splits it over several, with any remainder kept as customer credit. */
+export async function allocate(ctx:Context,paymentId:string,target:string|Line[],note:string,credit=0) {
   await requireMember(ctx,true);validateNote(note);
   return transaction(async c=>{
     await lockWorkspace(c,ctx,true);
-    const p=(await c.query('SELECT * FROM payments WHERE workspace_id=$1 AND id=$2',[ctx.workspaceId,paymentId])).rows[0];
-    const i=(await c.query('SELECT * FROM invoice_balances WHERE workspace_id=$1 AND id=$2',[ctx.workspaceId,invoiceId])).rows[0];
-    if(!p||!i) throw new AppError('Payment or invoice not found in your workspace.',404);
-    if((await c.query('SELECT id FROM allocations WHERE workspace_id=$1 AND payment_id=$2 AND reversed_at IS NULL',[ctx.workspaceId,paymentId])).rowCount) throw new AppError('This payment has already been allocated. Refresh to see the latest decision.',409);
-    if(p.currency!==i.currency||(p.customer_id&&p.customer_id!==i.customer_id)||p.amount>i.outstanding) throw new AppError('Invoice must have matching customer and currency, and enough outstanding balance.',409);
-    const id=randomUUID();
-    await c.query("INSERT INTO allocations(id,workspace_id,payment_id,invoice_id,amount,source,explanation,evidence) VALUES($1,$2,$3,$4,$5,'manual',$6,$7)",[id,ctx.workspaceId,paymentId,invoiceId,p.amount,note,JSON.stringify({outstandingBefore:i.outstanding,outstandingAfter:i.outstanding-p.amount})]);
+    const p=(await c.query('SELECT id,amount,currency,customer_id AS "customerId" FROM payments WHERE workspace_id=$1 AND id=$2',[ctx.workspaceId,paymentId])).rows[0];
+    if(!p) throw new AppError('Payment or invoice not found in your workspace.',404);
+    const lines=typeof target==='string'?[{invoiceId:target,amount:p.amount}]:target;
+    const rows=(await c.query('SELECT id,customer_id AS "customerId",currency,invoice_date AS "invoiceDate",outstanding FROM invoice_balances WHERE workspace_id=$1 AND id=ANY($2::text[])',[ctx.workspaceId,lines.map(l=>l.invoiceId)])).rows as OpenInvoice[];
+    const balances=new Map(rows.map(i=>[i.id,i]));
+    if(lines.some(l=>!balances.has(l.invoiceId))) throw new AppError('Payment or invoice not found in your workspace.',404);
+    if((await c.query('SELECT id FROM allocation_groups WHERE workspace_id=$1 AND payment_id=$2 AND reversed_at IS NULL',[ctx.workspaceId,paymentId])).rowCount) throw new AppError('This payment has already been allocated. Refresh to see the latest decision.',409);
+    const problem=checkSplit(p,lines,credit,balances);
+    if(problem) throw new AppError(typeof target==='string'?'Invoice must have matching customer and currency, and enough outstanding balance.':problem,409);
+    const id=randomUUID(),allocated=lines.reduce((s,l)=>s+l.amount,0);
+    const detail=lines.map(l=>({id:lines.length===1?id:randomUUID(),...l,evidence:{outstandingBefore:balances.get(l.invoiceId)!.outstanding,outstandingAfter:balances.get(l.invoiceId)!.outstanding-l.amount}}));
+    await c.query(`INSERT INTO allocations(id,group_id,workspace_id,payment_id,invoice_id,amount,source,explanation,evidence) SELECT x.id,$1,$2,$3,x."invoiceId",x.amount,'manual',$4,x.evidence FROM jsonb_to_recordset($5::jsonb) AS x(id uuid,"invoiceId" text,amount bigint,evidence jsonb)`,[id,ctx.workspaceId,paymentId,note,JSON.stringify(detail)]);
+    await c.query("INSERT INTO allocation_groups(id,workspace_id,payment_id,payment_amount,allocated,credit,line_count,source,explanation) VALUES($1,$2,$3,$4,$5,$6,$7,'manual',$8)",[id,ctx.workspaceId,paymentId,p.amount,allocated,credit,lines.length,note]);
     await c.query("UPDATE payments SET review_status='allocated',explanation=$3,candidates='[]',recommendation=NULL WHERE workspace_id=$1 AND id=$2",[ctx.workspaceId,paymentId,note]);
-    await c.query("INSERT INTO decisions(id,workspace_id,principal_id,payment_id,allocation_id,action,note) VALUES($1,$2,$3,$4,$5,'allocated',$6)",[randomUUID(),ctx.workspaceId,ctx.principalId,paymentId,id,note]);
-    await audit(c,ctx,'payment_allocated',paymentId,note,{paymentId,invoiceId,allocationId:id,amount:p.amount,outstandingBefore:i.outstanding,outstandingAfter:i.outstanding-p.amount});
+    await c.query("INSERT INTO decisions(id,workspace_id,principal_id,payment_id,allocation_id,group_id,action,note) VALUES($1,$2,$3,$4,$5,$6,'allocated',$7)",[randomUUID(),ctx.workspaceId,ctx.principalId,paymentId,lines.length===1?id:null,id,note]);
+    await audit(c,ctx,'payment_allocated',paymentId,note,{paymentId,allocationId:id,amount:allocated,credit,...(lines.length===1?{invoiceId:lines[0].invoiceId,...detail[0].evidence}:{}),lines:detail.map(({invoiceId,amount,evidence})=>({invoiceId,amount,...evidence}))});
     return {id};
   });
 }
@@ -153,19 +172,21 @@ export async function reverse(ctx:Context,paymentId:string,note:string) {
   await requireMember(ctx,true);validateNote(note);
   return transaction(async c=>{
     await lockWorkspace(c,ctx,true);
-    const a=(await c.query('SELECT * FROM allocations WHERE workspace_id=$1 AND payment_id=$2 AND reversed_at IS NULL',[ctx.workspaceId,paymentId])).rows[0];
+    const a=(await c.query('SELECT * FROM allocation_groups WHERE workspace_id=$1 AND payment_id=$2 AND reversed_at IS NULL',[ctx.workspaceId,paymentId])).rows[0];
     if(!a) throw new AppError('No active allocation found in your workspace.',404);
-    await c.query('UPDATE allocations SET reversed_at=now(),reversal_note=$2 WHERE id=$1',[a.id,note]);
+    const lines=(await c.query('SELECT invoice_id AS "invoiceId",amount FROM allocations WHERE group_id=$1 ORDER BY amount DESC,invoice_id',[a.id])).rows as Line[];
+    // The database reverses every line together with the group.
+    await c.query('UPDATE allocation_groups SET reversed_at=now(),reversal_note=$2 WHERE id=$1',[a.id,note]);
     await c.query("UPDATE payments SET review_status='reversed',explanation=$3,candidates='[]',recommendation=NULL WHERE workspace_id=$1 AND id=$2",[ctx.workspaceId,paymentId,note]);
-    await c.query("INSERT INTO decisions(id,workspace_id,principal_id,payment_id,allocation_id,action,note) VALUES($1,$2,$3,$4,$5,'reversed',$6)",[randomUUID(),ctx.workspaceId,ctx.principalId,paymentId,a.id,note]);
-    await audit(c,ctx,'allocation_reversed',paymentId,note,{paymentId,invoiceId:a.invoice_id,allocationId:a.id,restoredOutstanding:a.amount});return {id:a.id};
+    await c.query("INSERT INTO decisions(id,workspace_id,principal_id,payment_id,allocation_id,group_id,action,note) VALUES($1,$2,$3,$4,$5,$6,'reversed',$7)",[randomUUID(),ctx.workspaceId,ctx.principalId,paymentId,lines.length===1?a.id:null,a.id,note]);
+    await audit(c,ctx,'allocation_reversed',paymentId,note,{paymentId,allocationId:a.id,restoredOutstanding:a.allocated,creditRemoved:a.credit,...(lines.length===1?{invoiceId:lines[0].invoiceId}:{}),lines});return {id:a.id};
   });
 }
 export async function deferPayment(ctx:Context,paymentId:string,note:string) {
   await requireMember(ctx,true);validateNote(note);
   await transaction(async c=>{
     await lockWorkspace(c,ctx,true);
-    if((await c.query('SELECT id FROM allocations WHERE workspace_id=$1 AND payment_id=$2 AND reversed_at IS NULL',[ctx.workspaceId,paymentId])).rowCount) throw new AppError('Reverse the allocation before leaving this payment unresolved.',409);
+    if((await c.query('SELECT id FROM allocation_groups WHERE workspace_id=$1 AND payment_id=$2 AND reversed_at IS NULL',[ctx.workspaceId,paymentId])).rowCount) throw new AppError('Reverse the allocation before leaving this payment unresolved.',409);
     if(!(await c.query("UPDATE payments SET review_status='deferred',explanation=$3,recommendation=NULL WHERE workspace_id=$1 AND id=$2 RETURNING id",[ctx.workspaceId,paymentId,note])).rowCount) throw new AppError('Payment not found.',404);
     await c.query("INSERT INTO decisions(id,workspace_id,principal_id,payment_id,action,note) VALUES($1,$2,$3,$4,'deferred',$5)",[randomUUID(),ctx.workspaceId,ctx.principalId,paymentId,note]);
     await audit(c,ctx,'payment_deferred',paymentId,note);
@@ -208,23 +229,17 @@ export async function processRun(runId:string,options:{failAfter?:number;batchSi
     const snapshotStart=performance.now();
     const invoices=(await lease.query(`${invoiceSelect} WHERE workspace_id=$1`,[ctx.workspaceId])).rows as Invoice[];
     const payments=(await lease.query('SELECT id,customer_id AS "customerId",payment_date AS "paymentDate",amount,currency,reference,review_status AS "reviewStatus" FROM payments WHERE workspace_id=$1',[ctx.workspaceId])).rows as Payment[];
-    const active=new Set<string>((await lease.query('SELECT payment_id FROM allocations WHERE workspace_id=$1 AND reversed_at IS NULL',[ctx.workspaceId])).rows.map(r=>r.payment_id));
+    const active=new Set<string>((await lease.query('SELECT payment_id FROM allocation_groups WHERE workspace_id=$1 AND reversed_at IS NULL',[ctx.workspaceId])).rows.map(r=>r.payment_id));
     timings.snapshotMs=performance.now()-snapshotStart;
     const modelStart=performance.now();
     const model=await loadRanker(options.mlEnabled);
     timings.mlMs=performance.now()-modelStart;timings.modelId=model?.modelId??null;
     const computeStart=performance.now();
-    const result=reconcile(invoices,payments,active,{candidateLimit:model?20:5});
+    const result=reconcile(invoices,payments,active,{candidateLimit:model?.kind==='v1'?20:5});
     timings.computeMs=performance.now()-computeStart;
     if(model) {
       const mlStart=performance.now();
-      const finalInvoices=new Map(invoices.map(i=>[i.id,{...i}]));
-      for(const allocation of result.allocations) finalInvoices.get(allocation.invoiceId)!.paid+=allocation.amount;
-      const paymentById=new Map(payments.map(p=>[p.id,p]));
-      for(const review of result.reviews) {
-        const compatible=review.candidates.map(c=>finalInvoices.get(c.invoiceId)!);
-        Object.assign(review,rankCandidates(model,paymentById.get(review.paymentId)!,compatible,review.candidates,review.status));
-      }
+      rankReviews(model,invoices,payments,result);
       timings.mlMs+=performance.now()-mlStart;
     }
     timings.automaticAllocations=result.allocations.length;timings.reviews=result.reviews.length;
@@ -241,7 +256,8 @@ export async function processRun(runId:string,options:{failAfter?:number;batchSi
         await fenceRun(c,runId);
         const allocations=batch.filter(e=>e.kind==='allocation').map(e=>({...e.value,id:randomUUID()}));
         if(allocations.length) {
-          await c.query(`INSERT INTO allocations(id,workspace_id,payment_id,invoice_id,amount,source,rule_version,explanation,evidence,run_id) SELECT x.id,$1,x."paymentId",x."invoiceId",x.amount,'automatic',$2,x.explanation,x.evidence,$3 FROM jsonb_to_recordset($4::jsonb) AS x(id uuid,"paymentId" text,"invoiceId" text,amount bigint,explanation text,evidence jsonb)`,[ctx!.workspaceId,RULE_VERSION,runId,JSON.stringify(allocations)]);
+          await c.query(`INSERT INTO allocations(id,group_id,workspace_id,payment_id,invoice_id,amount,source,rule_version,explanation,evidence,run_id) SELECT x.id,x.id,$1,x."paymentId",x."invoiceId",x.amount,'automatic',$2,x.explanation,x.evidence,$3 FROM jsonb_to_recordset($4::jsonb) AS x(id uuid,"paymentId" text,"invoiceId" text,amount bigint,explanation text,evidence jsonb)`,[ctx!.workspaceId,RULE_VERSION,runId,JSON.stringify(allocations)]);
+          await c.query(`INSERT INTO allocation_groups(id,workspace_id,payment_id,payment_amount,allocated,line_count,source,rule_version,explanation,run_id) SELECT x.id,$1,x."paymentId",x.amount,x.amount,1,'automatic',$2,x.explanation,$3 FROM jsonb_to_recordset($4::jsonb) AS x(id uuid,"paymentId" text,amount bigint,explanation text)`,[ctx!.workspaceId,RULE_VERSION,runId,JSON.stringify(allocations)]);
           await c.query(`INSERT INTO audit_events(id,workspace_id,actor,action,entity_id,explanation,changes) SELECT gen_random_uuid(),$1,'worker','automatic_allocation',x."paymentId",x.explanation,to_jsonb(x) FROM jsonb_to_recordset($2::jsonb) AS x(id uuid,"paymentId" text,"invoiceId" text,amount bigint,explanation text,evidence jsonb)`,[ctx!.workspaceId,JSON.stringify(allocations)]);
           await c.query("UPDATE payments SET review_status='allocated',candidates='[]',recommendation=NULL WHERE workspace_id=$1 AND id=ANY($2::text[])",[ctx!.workspaceId,allocations.map(a=>a.paymentId)]);
         }
