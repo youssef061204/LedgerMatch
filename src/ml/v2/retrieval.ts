@@ -26,7 +26,11 @@ export class InvoiceIndex {
   private readonly byGram = new Map<string, number[]>();
   private readonly byCustomer = new Map<string, number[]>();
   private readonly byAmount = new Map<string, number[]>();
-  private readonly position = new Map<string, number>();
+  /** The same invoices by balance, per customer, and where each one stands in the currency's list. */
+  private readonly byCustomerAmount = new Map<string, number[]>();
+  private readonly place: Int32Array;
+  private readonly score: Float64Array;
+  private last?: { payment: Payment; found: [number, number][] };
 
   constructor(invoices: Invoice[], outstanding?: Map<string, number>) {
     for (const invoice of invoices) {
@@ -34,44 +38,56 @@ export class InvoiceIndex {
       if (remaining <= 0) continue;
       const i = this.entries.length;
       this.entries.push({ invoice, remaining, day: dayOf(invoice.invoiceDate), key: lookalike(compact(invoice.id)) });
-      this.position.set(invoice.id, i);
       for (const g of grams(this.entries[i].key)) push(this.byGram, g, i);
       push(this.byCustomer, `${invoice.currency}|${invoice.customerId}`, i);
       push(this.byAmount, invoice.currency, i);
     }
     for (const list of this.byCustomer.values()) list.sort((a, b) => this.entries[a].day - this.entries[b].day);
     for (const list of this.byAmount.values()) list.sort((a, b) => this.entries[a].remaining - this.entries[b].remaining || this.entries[a].day - this.entries[b].day);
+    this.place = new Int32Array(this.entries.length); this.score = new Float64Array(this.entries.length);
+    for (const list of this.byAmount.values()) list.forEach((i, k) => { this.place[i] = k; push(this.byCustomerAmount, `${this.entries[i].invoice.currency}|${this.entries[i].invoice.customerId}`, i); });
   }
 
   /** Shared rules with the exact matcher: same currency, enough balance, and the stated customer. */
   private fits(e: Entry, p: Payment) { return e.invoice.currency === p.currency && e.remaining >= p.amount && (!p.customerId || p.customerId === e.invoice.customerId); }
 
   private spelledLike(p: Payment): [number, number][] {
+    // find() and namesExcluded() ask about the same payment in turn.
+    if (this.last?.payment !== p) this.last = { payment: p, found: this.spell(p) };
+    return this.last.found;
+  }
+  private spell(p: Payment): [number, number][] {
     const reference = compact((p.reference ?? '').slice(0, 200));
     if (reference.length < 3) return [];
     const words = (p.reference ?? '').slice(0, 200).split(/[\s,;:()[\]{}"'<>]+/).map(compact).filter(w => /\d/.test(w) && w.length >= 3);
     const wanted = new Set([reference, ...words].flatMap(w => grams(lookalike(w))));
-    const score = new Map<number, number>();
+    const { score } = this, touched: number[] = [];
     const total = this.entries.length;
     for (const g of wanted) {
       const list = this.byGram.get(g);
       // Ids that share only common pieces are still reachable through amount and customer.
       if (!list || list.length > COMMON) continue;
       const weight = Math.log1p(total / list.length);
-      for (const i of list) score.set(i, (score.get(i) ?? 0) + weight);
+      for (const i of list) { if (score[i] === 0) touched.push(i); score[i] += weight; }
     }
-    return [...score].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    const found = touched.map((i): [number, number] => [i, score[i]]);
+    for (const i of touched) score[i] = 0;
+    return found.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   }
   private byBalance(p: Payment): number[] {
     const list = this.byAmount.get(p.currency) ?? [];
     const day = dayOf(p.paymentDate);
     const at = firstAtLeast(list, i => this.entries[i].remaining, p.amount);
     const exact: number[] = [], near: number[] = [];
-    for (let k = at; k < list.length && exact.length < 400 && near.length < PER_CHANNEL / 2; k++) {
-      const e = this.entries[list[k]];
-      if (!this.fits(e, p)) { if (e.remaining > p.amount * 1.05 + 5000) break; continue; }
-      (e.remaining === p.amount ? exact : near).push(list[k]);
+    const value = (i: number) => this.entries[i].remaining, far = p.amount * 1.05 + 5000;
+    // Past `far`, the walk ends at the first invoice that does not fit.
+    let end = list.length, from = at, own = list;
+    if (p.customerId) {
+      for (end = Math.max(at, firstAtLeast(list, value, far)); end < list.length; end++) { const e = this.entries[list[end]]; if (e.remaining > far && !this.fits(e, p)) break; }
+      own = this.byCustomerAmount.get(`${p.currency}|${p.customerId}`) ?? [];
+      from = firstAtLeast(own, value, p.amount);
     }
+    for (let k = from; k < own.length && this.place[own[k]] < end && exact.length < 400 && near.length < PER_CHANNEL / 2; k++) (value(own[k]) === p.amount ? exact : near).push(own[k]);
     // Among equal balances, the invoice most likely being paid was issued shortly before the payment.
     const wait = (i: number) => { const d = day - this.entries[i].day; return d < 0 ? 1000 - d : Math.abs(d - 30); };
     return [...exact.sort((a, b) => wait(a) - wait(b)).slice(0, PER_CHANNEL), ...near];

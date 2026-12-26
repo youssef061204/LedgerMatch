@@ -60,7 +60,7 @@ async function handle(request:NextRequest,{params}:{params:Promise<{path:string[
       if(route==='imports') return NextResponse.json(await importRecords(ctx,importSchema.parse(input)));
       if(path[0]==='payments'&&path.length===3) {
         const {note}=noteSchema.parse(input);
-        if(path[2]==='allocate') {const {invoiceId}=z.object({invoiceId:z.string().min(1).max(200)}).parse(input);return NextResponse.json(await allocate(ctx,path[1],invoiceId,note));}
+        if(path[2]==='allocate') {const cents=z.number().int().min(1).max(10_000_000_000),target=z.union([z.object({lines:z.array(z.object({invoiceId:z.string().min(1).max(200),amount:cents})).min(1).max(20),credit:z.number().int().min(0).max(10_000_000_000).default(0)}),z.object({invoiceId:z.string().min(1).max(200)})]).parse(input);return NextResponse.json('lines' in target?await allocate(ctx,path[1],target.lines,note,target.credit):await allocate(ctx,path[1],target.invoiceId,note));}
         if(path[2]==='reverse') return NextResponse.json(await reverse(ctx,path[1],note));
         if(path[2]==='defer') return NextResponse.json(await deferPayment(ctx,path[1],note));
       }
