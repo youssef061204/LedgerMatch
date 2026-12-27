@@ -10,3 +10,4 @@ artifacts/screenshots/
 __pycache__/
 *.pyc
 !.env.example
+dist/

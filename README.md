@@ -6,6 +6,8 @@ Now includes a trained **XGBoost invoice ranker**, shared TypeScript training/in
 
 See [generated benchmark results](docs/benchmark-results.md), [measured XYZ resume bullets](docs/resume-metrics.md), and [ML methodology and reproduction commands](docs/ml-matching.md). All metrics come from executable experiments; predictive results use held-out synthetic data and reviewer productivity is labeled as a proxy.
 
+**Try it: https://ledgermatch-demo.vercel.app** The whole app, database included, runs in your browser.
+
 **Synthetic portfolio demo only. No bank connections or money movement.**
 
 ![LedgerMatch dashboard using synthetic data](docs/images/dashboard.png)
@@ -43,6 +45,18 @@ docker compose ps
 ```
 
 Stop host app/worker processes first to release port 3000. Compose builds the application, applies migrations, and starts app, worker and PostgreSQL. `docker compose down` preserves the data volume. The `.env` file is ignored by Git and Docker builds.
+
+## Online demo
+
+`npm run demo:build` writes a static site to `dist/`. It uses the same interface, API handler, SQL migrations, matching rules and trained matcher as the server version. Only the server parts are replaced, in [`demo/`](demo):
+
+| Server version | Browser demo |
+|---|---|
+| PostgreSQL | PostgreSQL compiled to WebAssembly ([PGlite](https://pglite.dev)), saved in the browser |
+| pg-boss queue and separate worker | The same job function in the tab, with the same retry limit; an interrupted run resumes on return |
+| Signed session cookie | A saved session id, because each visitor has their own database |
+
+It doesn't show concurrent workers, row locking between connections or rate limits; the integration tests cover those against a real server. `npm run test:demo` runs the browser tests (needs Chrome).
 
 ## Features
 
@@ -94,4 +108,4 @@ Schema changes are ordered SQL migrations with checksums and transactional appli
 
 CAD only; 20 MiB CSV files; 100,000 rows per import and at most 100,000 records of each type per workspace; CAD 100 million maximum per record; 20 reconciliation submissions per workspace per hour; 500 new demo workspaces per server hour. Tables use 25-row pages, invoice selection returns 100 searchable results, candidates are bounded and heuristic, exports are bounded but buffered in memory.
 
-Sessions expire after seven days. There is no public hosting provisioned, invitation UI, identity recovery, automatic retention cleanup, streaming export, or bank integration. Old demo/test evidence consumes storage until an operator retires the disposable database. Reset does not currently expose an archive browser. A production financial system would require further operational, security and accounting review. Deferred scope includes FX, fees/refunds, splitting payments, billing, and AI advice.
+Sessions expire after seven days. The server version is not publicly hosted. There is no invitation UI, identity recovery, automatic retention cleanup, streaming export, or bank integration. Old demo/test evidence consumes storage until an operator retires the disposable database. Reset does not currently expose an archive browser. A production financial system would require further operational, security and accounting review. Deferred scope includes FX, fees/refunds, splitting payments, billing, and AI advice.

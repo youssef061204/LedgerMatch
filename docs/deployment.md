@@ -1,6 +1,6 @@
 # Local preview and deployment
 
-The supported local preview is `http://127.0.0.1:3000`. A hosted deployment requires three running components: the web application, a persistent Node.js worker, and PostgreSQL. A serverless request handler cannot replace the worker. This repository does not imply that a public URL has been deployed; check the handoff/verification results for what was actually run.
+The supported local preview is `http://127.0.0.1:3000`. A hosted deployment requires three running components: the web application, a persistent Node.js worker, and PostgreSQL. A serverless request handler cannot replace the worker. The server version has no public URL. The public demo is a static, browser-only build described in the README; Vercel builds it from `main` using `vercel.json`.
 
 ## Reproducible local containers
 

@@ -1,0 +1,5 @@
+.demo-bar{position:fixed;inset:auto 0 0;z-index:60;min-height:36px;display:flex;align-items:center;justify-content:center;gap:6px 14px;padding:7px 16px;background:#24382a;color:#eef4e6;font-size:12px;line-height:1.5;text-align:center}
+.demo-bar a{color:#d3e8b8;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+body{padding-bottom:52px}
+.sidebar{bottom:36px;height:auto}
+@media(max-width:760px){.demo-bar{font-size:11px}.sidebar{bottom:0;z-index:70}}
