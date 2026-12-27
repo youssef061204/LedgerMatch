@@ -31,6 +31,7 @@ const engine=join(root,'node_modules/@electric-sql/pglite/dist');
 const page=await readFile(join(here,'index.html'),'utf8');
 await Promise.all([
   ...['pglite.wasm','pglite.data','initdb.wasm'].map(file=>cp(join(engine,file),join(assets,file))),
+  cp(join(here,'icon.svg'),join(assets,'icon.svg')),
   cp(join(root,'models/matcher-v2.json'),join(out,'models/matcher-v2.json')),
   cp(join(root,'public'),out,{recursive:true}),
   writeFile(join(out,'index.html'),page),
