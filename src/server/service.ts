@@ -246,6 +246,9 @@ export async function processRun(runId:string,options:{failAfter?:number;batchSi
     let processed=active.size,committed=0;
     await lease.query('UPDATE runs SET processed=$2,total=$3 WHERE id=$1',[runId,processed,payments.length]);
     const effects=[...result.allocations.map(a=>({kind:'allocation' as const,value:a})),...result.reviews.map(r=>({kind:'review' as const,value:r}))];
+    // PostgreSQL doesn't know how many rows a new ledger has until it is told. Left guessing one, it compares
+    // every payment with every allocation, in the checks below and on each page a reviewer opens meanwhile.
+    const refresh=effects.length>=1000;
     for(let offset=0;offset<effects.length;) {
       const batchSize=Math.min(limit,options.failAfter?options.failAfter-committed:limit);
       if(batchSize<=0) throw new Error('Injected worker interruption after committed batch.');
@@ -263,6 +266,7 @@ export async function processRun(runId:string,options:{failAfter?:number;batchSi
         }
         const reviews=batch.filter(e=>e.kind==='review').map(e=>e.value);
         if(reviews.length) await c.query(`UPDATE payments p SET review_status=x.status,explanation=CASE WHEN p.review_status IN ('reversed','deferred') THEN p.explanation ELSE x.explanation END,candidates=x.candidates,recommendation=x.recommendation FROM jsonb_to_recordset($2::jsonb) AS x("paymentId" text,status text,explanation text,candidates jsonb,recommendation jsonb) WHERE p.workspace_id=$1 AND p.id=x."paymentId"`,[ctx!.workspaceId,JSON.stringify(reviews)]);
+        if(refresh&&!committed) await c.query('ANALYZE allocations,allocation_groups');
         processed+=batch.length;
         await c.query('UPDATE runs SET processed=$2,updated_at=now() WHERE id=$1',[runId,processed]);
       });
@@ -275,6 +279,7 @@ export async function processRun(runId:string,options:{failAfter?:number;batchSi
       await lockWorkspace(c,ctx!);
       await fenceRun(c,runId);
       await c.query("UPDATE runs SET status='completed',processed=total,error=NULL,updated_at=now() WHERE id=$1",[runId]);
+      if(refresh) await c.query('ANALYZE payments,allocations,allocation_groups');
       await audit(c,ctx!,'reconciliation_completed',runId,`Reviewed ${payments.length} payments; ${result.allocations.length} new automatic allocations.`,{ruleVersion:RULE_VERSION,automaticAllocations:result.allocations.length,reviewCount:result.reviews.length});
     });
     timings.persistenceMs=timings.batchMs.reduce((a,b)=>a+b,0);
